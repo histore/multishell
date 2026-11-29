@@ -113,20 +113,29 @@ dotnet run
 | :--- | :--- |
 | `Ctrl + Shift + T` | Open new terminal tab (default profile) |
 | `Ctrl + Shift + D` | Duplicate current tab (same working directory) |
+| `Ctrl + Shift + U` | Undock active tab into a new secondary window |
 | `Ctrl + Tab` / `Ctrl + Shift + Tab` | Open Unified Tab Switcher HUD / cycle tabs with real-time status |
 | `Ctrl + PageDown` / `Ctrl + PageUp` | Switch to next / previous tab |
 | `Ctrl + 1` .. `Ctrl + 8` | Jump directly to tab index 1 through 8 |
 | `Ctrl + 9` | Jump directly to the last tab |
-| `Ctrl + Shift + W` | Close active pane (or active tab when last pane) |
+| `Ctrl + Shift + W` / `Ctrl + Shift + F4` | Close active pane (or active tab when last pane) |
 | `Ctrl + Shift + PageUp` / `PageDown` | Reorder / move active tab left or right |
+| `Alt + Shift + Right` / `Alt + Shift + V` | Split active pane right (vertical divider) |
+| `Alt + Shift + Down` / `Alt + Shift + H` | Split active pane down (horizontal divider) |
+| `Alt + Shift + Z` | Toggle zoom / maximize for active split pane |
+| `F6` / `Shift + F6` | Focus next / previous split pane |
 | `Ctrl + Shift + F` | Toggle in-terminal scrollback search overlay |
 | `Ctrl + Shift + F2` | Inline rename active tab |
 | `Ctrl + Shift + F3` | Navigate to next search match in terminal |
+| `Ctrl + Shift + K` | Clear active terminal buffer |
+| `Ctrl + Shift + C` / `Ctrl + Shift + V` | Copy selection / paste clipboard into terminal |
 | `Ctrl + Shift + H` | Toggle Command History drawer (`Ctrl+Shift+MiddleClick`) |
 | `Ctrl + Shift + L` | Toggle Directory History drawer |
+| `Ctrl + Shift + P` | Toggle Global Command History drawer |
 | `Ctrl + Shift + E` | Open active working directory in Windows File Explorer |
 | `Ctrl + Shift + O` | Open file picker to paste file path into terminal |
 | `Ctrl + Shift + B` | Open folder picker to paste directory path into terminal |
+| `Shift + PgUp` / `Shift + PgDn` | Scroll terminal output up / down |
 | `Ctrl + +` / `Ctrl + -` / `Ctrl + 0` | Increase, decrease, or reset terminal font size |
 | `Ctrl + Enter` / `Shift + Enter` | Insert newline (`\n`) without executing command (multi-line scripts) |
 | `Ctrl + Shift + F1` | Open Help & Keyboard Shortcuts guide |

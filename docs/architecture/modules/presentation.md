@@ -213,6 +213,8 @@ Backs an individual terminal tab instance and coordinates multiple split panes v
   * Animated panel displaying searchable command and directory history.
 * **Quick Tab Switcher Overlay**:
   * Modal HUD overlay displayed during `Ctrl+Tab` navigation.
+* **Active-Process Close Confirmation Modal (`CloseConfirmModalView`, `REQ-UI-011`)**:
+  * Intercepts primary window close when active processes are running (`MainViewModel.CloseConfirmation.cs`), cancels any active Tab Switcher or inline tab rename, isolates modal keyboard routing in `MainWindow.Keyboard.cs`, and validates target tabs/secondary windows in `SwitchToActiveProcessTab`.
 
 ### 4.2 `TerminalTabView.axaml` & `TerminalPaneView.axaml`
 * **`TerminalTabView.axaml`**: Hosts `SplitPaneContainerControl`, dynamically rendering the tab's recursive pane hierarchy (`DisplayRootNode`).

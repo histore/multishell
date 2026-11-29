@@ -4,6 +4,44 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [v0.32.1] - 2026-11-27
+
+### Changed
+- Upgrade GitHub Actions workflows (`ci.yml`, `release.yml`) to `actions/checkout@v7` and `actions/setup-dotnet@v6` (`f8c05c7`).
+
+### Fixed
+- Cancel active Tab Switcher and inline tab renaming before opening `CloseConfirmModalView`, prioritize modal keyboard routing in `MainWindow.Keyboard.cs`, validate active-process target tabs/windows in `SwitchToActiveProcessTab`, and prevent stealing focus back to the primary window when activating a secondary window (`48421d2`).
+
+## [v0.32.0] - 2026-11-26
+
+### Added
+- Add active-process confirmation modal (`CloseConfirmModalView`, `REQ-UI-011`) when closing the primary window while commands are running across tabs, background split panes, or secondary windows, with localized strings across all 6 languages (`90851d4`).
+
+## [v0.31.1] - 2026-11-26
+
+### Changed
+- Track and dispose internally created persistence and profile services in `MainViewModel.Dispose` without disposing caller-injected or satellite-shared instances, and exclude `AvaloniaUI.DiagnosticsSupport` from non-Debug builds while keeping unconditional package restore (`2cad122`).
+
+## [v0.31.0] - 2026-11-25
+
+### Changed
+- Update Avalonia packages from `12.1.1` to `12.2.0` and `SvcSystems.UI.Terminal` from `1.1.3` to `2.3.5` (`e8a7919`).
+
+## [v0.30.3] - 2026-11-24
+
+### Changed
+- Propagate `CancellationToken` across IPC/profile/navigation workflows and tighten exception filters (`605bc40`).
+
+## [v0.30.2] - 2026-11-21
+
+### Fixed
+- Keep `SingleInstanceService` pipe server alive after 5s client read timeouts, route `Ctrl+Shift+T/D/U` before `TerminalControl`, reset `IsAltGrActive` on modifier `KeyUp`, block background terminal keystrokes behind modals/tab switcher, fix duplicate tab-bar wheel and `Ctrl+wheel` zoom events, forward closed tabs from secondary windows to `PrimaryWindow.ClosedTabs`, and guard `DoInitializeWorkspaceAsync` against concurrent disposal (`f2900a8`).
+
+## [v0.30.1] - 2026-11-20
+
+### Fixed
+- Configure symbol, emoji, and international `FontManagerOptions.FontFallbacks` in `Program.cs` (`AppMonoFontFamily` resource) and move History Drawer shortcut hints to the footer to prevent close-button overlap across all languages (`e2e4980`).
+
 ## [v0.30.0] - 2026-11-20
 
 ### Changed
