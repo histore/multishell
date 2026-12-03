@@ -1,10 +1,13 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using MultiShell.Models;
 using MultiShell.Services;
 using MultiShell.ViewModels;
 using MultiShell.Views;
+using MultiShell.Views.Dialogs;
 using Xunit;
 
 namespace MultiShell.Tests;
@@ -71,6 +74,36 @@ public class ViewLifecycleLeakTests
                 // Re-attaching must restore LayoutChanged subscription
                 hostWindow.Content = container;
                 Assert.True(container.IsSubscribedToTabLayout);
+            }
+            finally
+            {
+                hostWindow.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public async Task HelpModalView_DocumentsAllActiveKeyboardShortcuts()
+    {
+        await HeadlessTestSession.DispatchAsync(() =>
+        {
+            var helpView = new HelpModalView();
+            var hostWindow = new Window { Content = helpView, Width = 700, Height = 600 };
+            hostWindow.Show();
+
+            try
+            {
+                var texts = helpView.GetVisualDescendants()
+                    .OfType<TextBlock>()
+                    .Select(t => t.Text)
+                    .Where(t => !string.IsNullOrWhiteSpace(t))
+                    .ToList();
+
+                Assert.Contains(texts, t => t!.Contains("Ctrl + PgUp / PgDn", StringComparison.Ordinal));
+                Assert.Contains(texts, t => t!.Contains("Ctrl + Shift + F3", StringComparison.Ordinal));
+                Assert.Contains(texts, t => t!.Contains("F6 / Shift + F6", StringComparison.Ordinal));
+                Assert.Contains(texts, t => t!.Contains("Alt +", StringComparison.Ordinal));
+                Assert.Contains(texts, t => t!.Contains("Ctrl + Alt +", StringComparison.Ordinal));
             }
             finally
             {

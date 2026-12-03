@@ -28,7 +28,8 @@ public partial class MainWindow
         {
             return true;
         }
-        return e.Key == Key.F6;
+        var isCtrl = (e.KeyModifiers & KeyModifiers.Control) != 0;
+        return !isCtrl && !isAlt && e.Key == Key.F6;
     }
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)

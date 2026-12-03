@@ -68,6 +68,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
     /// </summary>
     public IWindowCoordinatorService WindowCoordinator => _windowCoordinator;
 
+    internal IPlatformService PlatformService => _platformService;
+
     /// <summary>
     /// Queries the native operating system keyboard state and updates the Caps Lock indicator.
     /// </summary>

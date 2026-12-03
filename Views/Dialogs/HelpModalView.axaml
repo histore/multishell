@@ -9,8 +9,8 @@
           VerticalAlignment="Stretch"
           Background="{DynamicResource AppModalOverlay}">
         <Border Classes="modalDialog"
-                Width="560"
-                MaxHeight="500"
+                Width="590"
+                MaxHeight="520"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Padding="18">
@@ -28,7 +28,7 @@
                         <Border Classes="modalSection">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="{Binding Loc[Help_Section_Navigation]}" FontFamily="{StaticResource AppMonoFontFamily}" FontWeight="Bold" Foreground="{DynamicResource AppAccent}" FontSize="11" />
-                                <Grid ColumnDefinitions="160, *" RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto">
+                                <Grid ColumnDefinitions="190, *" RowDefinitions="Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto, Auto">
                                      <Border Grid.Row="0" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
                                          <TextBlock Text="Ctrl + Shift + T" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
@@ -45,114 +45,139 @@
                                      <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Loc[Help_Tab_Next_Prev]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="3" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + 1..8 / Ctrl+9" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + PgUp / PgDn" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Loc[Help_Tab_Jump]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Loc[Help_Tab_Cycle_Direct]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="4" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + W / Ctrl + Shift + F4" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + 1..8 / Ctrl+9" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Loc[Help_Tab_Close]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Loc[Help_Tab_Jump]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="5" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + PgUp/Dn" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + W / Ctrl + Shift + F4" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Loc[Help_Tab_Move]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Loc[Help_Tab_Close]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="6" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + + / - / 0" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + PgUp/Dn" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding Loc[Help_Zoom_Shortcuts]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding Loc[Help_Tab_Move]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="7" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Shift + PgUp / PgDn" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + + / - / 0" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding Loc[Help_Scroll_Shortcuts]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding Loc[Help_Zoom_Shortcuts]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="8" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + K" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Shift + PgUp / PgDn" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding Loc[Help_Buffer_Clear]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="8" Grid.Column="1" Text="{Binding Loc[Help_Scroll_Shortcuts]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="9" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + C / V" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + K" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="9" Grid.Column="1" Text="{Binding Loc[Help_Copy_Paste]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="9" Grid.Column="1" Text="{Binding Loc[Help_Buffer_Clear]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="10" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl+Enter / Shift+Enter" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + C / V / Shift+Ins" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="10" Grid.Column="1" Text="{Binding Loc[Help_Term_Newline]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="10" Grid.Column="1" Text="{Binding Loc[Help_Copy_Paste]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="11" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + H" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl+Enter / Shift+Enter" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="11" Grid.Column="1" Text="{Binding Loc[Help_Hist_Commands]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="11" Grid.Column="1" Text="{Binding Loc[Help_Term_Newline]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="12" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + L" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + H" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="12" Grid.Column="1" Text="{Binding Loc[Help_Hist_Directories]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="12" Grid.Column="1" Text="{Binding Loc[Help_Hist_Commands]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="13" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + P" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + L" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="13" Grid.Column="1" Text="{Binding Loc[Help_Hist_Global]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="13" Grid.Column="1" Text="{Binding Loc[Help_Hist_Directories]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="14" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + F" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + P" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="14" Grid.Column="1" Text="{Binding Loc[Help_Search_Terminal]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="14" Grid.Column="1" Text="{Binding Loc[Help_Hist_Global]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="15" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + O" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + F" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="15" Grid.Column="1" Text="{Binding Loc[Help_Pick_File]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="15" Grid.Column="1" Text="{Binding Loc[Help_Search_Terminal]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="16" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + B" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + F3" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="16" Grid.Column="1" Text="{Binding Loc[Help_Pick_Folder]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="16" Grid.Column="1" Text="{Binding Loc[Help_Search_Next]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="17" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + E" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + O" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="17" Grid.Column="1" Text="{Binding Loc[Help_Open_Explorer]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="17" Grid.Column="1" Text="{Binding Loc[Help_Pick_File]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="18" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + F1" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + B" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="18" Grid.Column="1" Text="{Binding Loc[Help_Nav_F1]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="18" Grid.Column="1" Text="{Binding Loc[Help_Pick_Folder]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="19" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + F2" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + E" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="19" Grid.Column="1" Text="{Binding Loc[Menu_Tab_Rename]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="19" Grid.Column="1" Text="{Binding Loc[Help_Open_Explorer]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="20" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Ctrl + Shift + U" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + F1" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="20" Grid.Column="1" Text="{Binding Loc[Menu_Tab_Undock]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="20" Grid.Column="1" Text="{Binding Loc[Help_Nav_F1]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="21" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Alt + Shift + ➔ / V" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + F2" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="21" Grid.Column="1" Text="{Binding Loc[Menu_Pane_SplitRight]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="21" Grid.Column="1" Text="{Binding Loc[Menu_Tab_Rename]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="22" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Alt + Shift + ⬇ / H" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Ctrl + Shift + U" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="22" Grid.Column="1" Text="{Binding Loc[Menu_Pane_SplitDown]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="22" Grid.Column="1" Text="{Binding Loc[Menu_Tab_Undock]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="23" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
-                                         <TextBlock Text="Alt + Shift + Z" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                         <TextBlock Text="Alt + Shift + ➔ / V" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="23" Grid.Column="1" Text="{Binding Loc[Menu_Pane_ToggleZoom]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="23" Grid.Column="1" Text="{Binding Loc[Menu_Pane_SplitRight]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
 
                                      <Border Grid.Row="24" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
+                                         <TextBlock Text="Alt + Shift + ⬇ / H" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                     </Border>
+                                     <TextBlock Grid.Row="24" Grid.Column="1" Text="{Binding Loc[Menu_Pane_SplitDown]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+
+                                     <Border Grid.Row="25" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
+                                         <TextBlock Text="Alt + Shift + Z" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                     </Border>
+                                     <TextBlock Grid.Row="25" Grid.Column="1" Text="{Binding Loc[Menu_Pane_ToggleZoom]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+
+                                     <Border Grid.Row="26" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
+                                         <TextBlock Text="F6 / Shift + F6" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                     </Border>
+                                     <TextBlock Grid.Row="26" Grid.Column="1" Text="{Binding Loc[Help_Pane_Cycle]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+
+                                     <Border Grid.Row="27" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
+                                         <TextBlock Text="Alt + ⬅ / ⬆ / ➔ / ⬇" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                     </Border>
+                                     <TextBlock Grid.Row="27" Grid.Column="1" Text="{Binding Loc[Help_Pane_Navigate]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+
+                                     <Border Grid.Row="28" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
+                                         <TextBlock Text="Ctrl + Alt + ⬅ / ⬆ / ➔ / ⬇" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
+                                     </Border>
+                                     <TextBlock Grid.Row="28" Grid.Column="1" Text="{Binding Loc[Help_Pane_Resize]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+
+                                     <Border Grid.Row="29" Grid.Column="0" Classes="kbdBadge" Margin="0,2,8,2" HorizontalAlignment="Left">
                                          <TextBlock Text="Escape" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimary}" />
                                      </Border>
-                                     <TextBlock Grid.Row="24" Grid.Column="1" Text="{Binding Loc[Help_Nav_Esc]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
+                                     <TextBlock Grid.Row="29" Grid.Column="1" Text="{Binding Loc[Help_Nav_Esc]}" VerticalAlignment="Center" Foreground="{DynamicResource AppTextKbd}" FontSize="12" />
                                  </Grid>
                              </StackPanel>
                          </Border>

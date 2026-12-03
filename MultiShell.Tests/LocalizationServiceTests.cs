@@ -333,6 +333,29 @@ public class LocalizationServiceTests
         Assert.False(string.IsNullOrWhiteSpace(service["Dialog_PickFolder_Title"]));
     }
 
+    [Theory]
+    [InlineData("de")]
+    [InlineData("en")]
+    [InlineData("fr")]
+    [InlineData("es")]
+    [InlineData("it")]
+    [InlineData("pt")]
+    public void LocalizationService_HelpShortcutKeys_ExistInAllLanguages(string lang)
+    {
+        var service = new LocalizationService(lang);
+
+        Assert.False(string.IsNullOrWhiteSpace(service["Help_Tab_Cycle_Direct"]));
+        Assert.False(string.IsNullOrWhiteSpace(service["Help_Search_Next"]));
+        Assert.False(string.IsNullOrWhiteSpace(service["Help_Pane_Cycle"]));
+        Assert.False(string.IsNullOrWhiteSpace(service["Help_Pane_Navigate"]));
+        Assert.False(string.IsNullOrWhiteSpace(service["Help_Pane_Resize"]));
+        Assert.NotEqual("Help_Tab_Cycle_Direct", service["Help_Tab_Cycle_Direct"]);
+        Assert.NotEqual("Help_Search_Next", service["Help_Search_Next"]);
+        Assert.NotEqual("Help_Pane_Cycle", service["Help_Pane_Cycle"]);
+        Assert.NotEqual("Help_Pane_Navigate", service["Help_Pane_Navigate"]);
+        Assert.NotEqual("Help_Pane_Resize", service["Help_Pane_Resize"]);
+    }
+
     [Fact]
     public void LocalizationService_AllLanguageDictionaries_HaveIdenticalKeySets()
     {

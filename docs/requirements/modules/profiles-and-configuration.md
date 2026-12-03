@@ -50,7 +50,7 @@ This document defines the functional and non-functional requirements specific to
 #### Acceptance Criteria (Given-When-Then)
 - [x] **AC-1**: Default terminal profiles (PowerShell, CMD, WSL, NuShell) default their `WorkingDirectory` to the user profile directory (`Environment.SpecialFolder.UserProfile`).
 - [x] **AC-2**: When creating a new profile in the Profile Editor, the working directory input pre-populates with the user profile directory.
-- [x] **AC-3**: When editing a profile, the configured directory is displayed and saved to `profiles.json`.
+- [x] **AC-3**: When editing a profile, the configured directory is displayed and saved to `terminal_profiles.json`.
 - [x] **AC-4**: A tab opened via a profile starts its shell session in that configured working directory.
 
 #### Traceability & Verification

@@ -272,19 +272,37 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
         return profile;
     }
 
+    internal static string? GetDefaultBuiltInExecutable(ShellType shellType) => shellType switch
+    {
+        ShellType.PowerShell => ShellDiscoveryService.ResolveExecutable("pwsh.exe")
+            ?? ShellDiscoveryService.ResolveExecutable("powershell.exe")
+            ?? "powershell.exe",
+        ShellType.CMD => ShellDiscoveryService.ResolveExecutable("cmd.exe") ?? "cmd.exe",
+        ShellType.WSL => ShellDiscoveryService.ResolveExecutable("wsl.exe"),
+        ShellType.NuShell => ShellDiscoveryService.ResolveExecutable("nu.exe"),
+        _ => null
+    };
+
+    internal static string? GetDefaultBuiltInArguments(ShellType shellType) => shellType switch
+    {
+        ShellType.PowerShell => "-NoLogo",
+        _ => null
+    };
+
     private List<TerminalProfile> CreateDefaultProfiles()
     {
         var defaultDir = GetDefaultWorkingDirectory();
         var pwshPath = ShellDiscoveryService.ResolveExecutable("pwsh.exe");
-        var winPsPath = ShellDiscoveryService.ResolveExecutable("powershell.exe");
+        var psExe = GetDefaultBuiltInExecutable(ShellType.PowerShell)!;
+        var cmdExe = GetDefaultBuiltInExecutable(ShellType.CMD)!;
 
         var list = new List<TerminalProfile>
         {
             new(
                 Guid.Parse("11111111-1111-1111-1111-111111111111"),
                 pwshPath != null ? "PowerShell 7" : "Windows PowerShell",
-                pwshPath ?? winPsPath ?? "powershell.exe",
-                Arguments: "-NoLogo",
+                psExe,
+                Arguments: GetDefaultBuiltInArguments(ShellType.PowerShell),
                 WorkingDirectory: defaultDir,
                 IconTag: "PS",
                 ShellType: ShellType.PowerShell,
@@ -292,16 +310,16 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
             new(
                 Guid.Parse("22222222-2222-2222-2222-222222222222"),
                 _localizationService?["Shell_CMD"] ?? "Command Prompt",
-                ShellDiscoveryService.ResolveExecutable("cmd.exe") ?? "cmd.exe",
-                Arguments: null,
+                cmdExe,
+                Arguments: GetDefaultBuiltInArguments(ShellType.CMD),
                 WorkingDirectory: defaultDir,
                 IconTag: "CMD",
                 ShellType: ShellType.CMD,
                 IsBuiltIn: true)
         };
 
-        TryAddOptionalProfile(list, "33333333-3333-3333-3333-333333333333", "WSL (Linux)", "wsl.exe", "WSL", ShellType.WSL, defaultDir);
-        TryAddOptionalProfile(list, "44444444-4444-4444-4444-444444444444", "NuShell", "nu.exe", "NU", ShellType.NuShell, defaultDir);
+        TryAddOptionalProfile(list, "33333333-3333-3333-3333-333333333333", "WSL (Linux)", "WSL", ShellType.WSL, defaultDir);
+        TryAddOptionalProfile(list, "44444444-4444-4444-4444-444444444444", "NuShell", "NU", ShellType.NuShell, defaultDir);
 
         return list;
     }
@@ -310,19 +328,18 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
         List<TerminalProfile> profiles,
         string id,
         string name,
-        string executableName,
         string iconTag,
         ShellType shellType,
         string defaultDir)
     {
-        var resolvedPath = ShellDiscoveryService.ResolveExecutable(executableName);
+        var resolvedPath = GetDefaultBuiltInExecutable(shellType);
         if (resolvedPath == null) return;
 
         profiles.Add(new TerminalProfile(
             Guid.Parse(id),
             name,
             resolvedPath,
-            Arguments: null,
+            Arguments: GetDefaultBuiltInArguments(shellType),
             WorkingDirectory: defaultDir,
             IconTag: iconTag,
             ShellType: shellType,
