@@ -554,5 +554,63 @@ public partial class MainViewModelTabTests
 
         if (System.IO.File.Exists(tempPath)) System.IO.File.Delete(tempPath);
     }
+
+    [Fact]
+    public async Task BuiltInProfile_WhenExecutableOrArgumentsEdited_AreForwardedOnTabCreationAndRestore()
+    {
+        var tempPath = Path.Combine(Path.GetTempPath(), $"multishell_builtin_launch_{Guid.NewGuid():N}.json");
+        try
+        {
+            using var profileService = new TerminalProfileService(tempPath);
+            var processService = new FakePowerShellProcessService();
+            var persistenceService = new FakeTabStatePersistenceService();
+            using var mainVm = new MainViewModel(
+                processService,
+                persistenceService,
+                new ThemeService(),
+                new LocalizationService(),
+                new FontSizeService(),
+                terminalProfileService: profileService);
+
+            var builtInPs = mainVm.Profiles.First(p => p.IsBuiltIn && p.ShellType == ShellType.PowerShell);
+            mainVm.StartEditProfile(builtInPs);
+            mainVm.EditingExecutablePath = @"C:\Custom\pwsh.exe";
+            mainVm.EditingArguments = "-NoLogo -NoProfile";
+            await mainVm.SaveProfileAsync();
+
+            mainVm.AddNewTab();
+            var createdSession = processService.CreatedSessions[^1];
+            Assert.Equal(@"C:\Custom\pwsh.exe", createdSession.CustomExecutable);
+            Assert.Equal("-NoLogo -NoProfile", createdSession.CustomArguments);
+
+            mainVm.DuplicateTab();
+            var duplicatedSession = processService.CreatedSessions[^1];
+            Assert.Equal(@"C:\Custom\pwsh.exe", duplicatedSession.CustomExecutable);
+            Assert.Equal("-NoLogo -NoProfile", duplicatedSession.CustomArguments);
+
+            var restorePersistence = new FakeTabStatePersistenceService
+            {
+                StateToReturn = new WorkspaceState(
+                    new List<TabState> { new("PS 1", @"C:\projekte", null, null, ShellType.PowerShell) },
+                    0)
+            };
+            using var restoredVm = new MainViewModel(
+                processService,
+                restorePersistence,
+                new ThemeService(),
+                new LocalizationService(),
+                new FontSizeService(),
+                terminalProfileService: profileService);
+            await restoredVm.InitializeWorkspaceAsync();
+
+            var restoredSession = processService.CreatedSessions[^1];
+            Assert.Equal(@"C:\Custom\pwsh.exe", restoredSession.CustomExecutable);
+            Assert.Equal("-NoLogo -NoProfile", restoredSession.CustomArguments);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+        }
+    }
 }
 

@@ -424,7 +424,8 @@ public partial class MainWindow : Window
         var handle = TryGetPlatformHandle()?.Handle;
         if (handle.HasValue)
         {
-            MultiShell.Services.WindowsPlatformService.Instance.SetWindowForeground(handle.Value);
+            var platformService = (DataContext as MainViewModel)?.PlatformService ?? MultiShell.Services.WindowsPlatformService.Instance;
+            platformService.SetWindowForeground(handle.Value);
         }
     }
 }

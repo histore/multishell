@@ -135,10 +135,27 @@ public partial class MainViewModel
             {
                 targetDir = profileWorkingDir;
             }
+
+            var trimmedExe = string.IsNullOrWhiteSpace(exe) ? null : exe.Trim();
+            var trimmedArgs = string.IsNullOrWhiteSpace(args) ? null : args.Trim();
+
             if (!isBuiltIn)
             {
-                customExe = exe;
-                customArgs = args;
+                customExe = trimmedExe;
+                customArgs = trimmedArgs;
+                return;
+            }
+
+            var defaultExe = TerminalProfileService.GetDefaultBuiltInExecutable(shellType);
+            if (trimmedExe != null && !string.Equals(trimmedExe, defaultExe, StringComparison.OrdinalIgnoreCase))
+            {
+                customExe = trimmedExe;
+            }
+
+            var defaultArgs = TerminalProfileService.GetDefaultBuiltInArguments(shellType);
+            if (trimmedArgs != null && !string.Equals(trimmedArgs, defaultArgs, StringComparison.OrdinalIgnoreCase))
+            {
+                customArgs = trimmedArgs;
             }
         }
 

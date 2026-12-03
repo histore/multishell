@@ -19,6 +19,8 @@ public partial class MainViewModelTabTests
         public string Title { get; }
         public string? WorkingDirectory { get; set; }
         public ShellType ShellType { get; set; } = ShellType.PowerShell;
+        public string? CustomExecutable { get; set; }
+        public string? CustomArguments { get; set; }
         public bool IsRunning { get; set; } = true;
         public bool Disposed { get; private set; }
         public bool FailOnDispose { get; set; }
@@ -87,7 +89,12 @@ public partial class MainViewModelTabTests
             string? customExecutable = null,
             string? customArguments = null)
         {
-            var session = new MockPowerShellSession(title, workingDirectory) { ShellType = shellType };
+            var session = new MockPowerShellSession(title, workingDirectory)
+            {
+                ShellType = shellType,
+                CustomExecutable = customExecutable,
+                CustomArguments = customArguments
+            };
             CreatedSessions.Add(session);
             return session;
         }
