@@ -36,6 +36,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
     private bool _isDisposed;
     private bool _isInitialized;
     private bool _isApplyingLoadedTabs;
+
+    /// <summary>
+    /// Gets whether this ViewModel has been disposed.
+    /// </summary>
+    public bool IsDisposed => _isDisposed;
     private readonly string? _initialDirectory;
     private readonly Action<string> _languageChangedHandler;
     private readonly Action<int> _appFontSizeLevelChangedHandler;

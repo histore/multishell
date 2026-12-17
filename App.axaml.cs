@@ -37,6 +37,8 @@ public partial class App : Application
         var initialDir = resolver.ResolveFromArgs(desktop.Args);
 
         var coordinator = WindowCoordinatorService.Instance;
+        var detachCoordinator = WireWindowCoordinator(desktop, coordinator);
+
         var vm = new MainViewModel(
             windowCoordinator: coordinator,
             initialDirectory: initialDir,
@@ -48,27 +50,41 @@ public partial class App : Application
         desktop.MainWindow = window;
         desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnLastWindowClose;
 
-        WireWindowCoordinator(desktop, coordinator);
-        desktop.Exit += (_, _) => vm.Dispose();
+        desktop.Exit += (_, _) =>
+        {
+            detachCoordinator();
+            vm.Dispose();
+        };
         window.Closed += (_, _) => vm.Dispose();
         WireSingleInstance(window, vm);
     }
 
-    private static void WireWindowCoordinator(IClassicDesktopStyleApplicationLifetime desktop, WindowCoordinatorService coordinator)
+    private static System.Action WireWindowCoordinator(IClassicDesktopStyleApplicationLifetime desktop, WindowCoordinatorService coordinator)
     {
-        coordinator.WindowOpenRequested += (_, args) =>
+        System.EventHandler<WindowOpenRequestedEventArgs> onOpenRequested = (_, args) =>
         {
             Dispatcher.UIThread.Post(() => OpenSatelliteWindow(args));
         };
 
-        coordinator.WindowCloseRequested += (_, args) =>
+        System.EventHandler<WindowCloseRequestedEventArgs> onCloseRequested = (_, args) =>
         {
             Dispatcher.UIThread.Post(() => CloseCoordinatedWindow(desktop, args.ViewModel));
         };
 
-        coordinator.ApplicationShutdownRequested += (_, _) =>
+        System.EventHandler onShutdownRequested = (_, _) =>
         {
             Dispatcher.UIThread.Post(() => desktop.Shutdown());
+        };
+
+        coordinator.WindowOpenRequested += onOpenRequested;
+        coordinator.WindowCloseRequested += onCloseRequested;
+        coordinator.ApplicationShutdownRequested += onShutdownRequested;
+
+        return () =>
+        {
+            coordinator.WindowOpenRequested -= onOpenRequested;
+            coordinator.WindowCloseRequested -= onCloseRequested;
+            coordinator.ApplicationShutdownRequested -= onShutdownRequested;
         };
     }
 
@@ -94,18 +110,23 @@ public partial class App : Application
 
     private static void WireSingleInstance(MainWindow window, MainViewModel vm)
     {
-        if (SingleInstance == null) return;
+        var singleInstance = SingleInstance;
+        if (singleInstance == null) return;
 
-        SingleInstance.DirectoryOpenRequested += path =>
+        void OnDirectoryOpenRequested(string? path)
         {
             Dispatcher.UIThread.Post(() =>
             {
+                if (vm.IsDisposed) return;
                 window.BringToForeground();
                 if (!string.IsNullOrWhiteSpace(path))
                 {
                     vm.AddNewTabWithDirectory(path, vm.DefaultShellType);
                 }
             });
-        };
+        }
+
+        singleInstance.DirectoryOpenRequested += OnDirectoryOpenRequested;
+        window.Closed += (_, _) => singleInstance.DirectoryOpenRequested -= OnDirectoryOpenRequested;
     }
 }

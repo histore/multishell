@@ -148,6 +148,7 @@ public class SplitPaneContainerControl : ContentControl
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
                 if (!_isAttached || !IsEffectivelyVisible) return;
+                if (TopLevel.GetTopLevel(this) is MainWindow mainWindow && !mainWindow.CanFocusActiveTerminal()) return;
                 var activeView = System.Linq.Enumerable.FirstOrDefault(_viewCache.Values, v => (v.DataContext as TerminalPaneViewModel)?.IsActive == true);
                 activeView?.FocusTerminal();
             });

@@ -86,7 +86,7 @@ public partial class MainViewModel
     [RelayCommand]
     public void AddNewTabWithProfile(TerminalProfileItemViewModel? profileVm)
     {
-        if (profileVm == null) return;
+        if (_isDisposed || profileVm == null) return;
         DefaultShellType = profileVm.ShellType;
         int nextId = ++_tabCounter;
         var title = $"{profileVm.IconTag} {nextId}";
@@ -121,6 +121,8 @@ public partial class MainViewModel
         string? customArgumentsOverride = null,
         bool hasExplicitLaunchOverrides = false)
     {
+        if (_isDisposed) return;
+
         var newTab = CreateNewTab(
             workingDirectory,
             shellType,

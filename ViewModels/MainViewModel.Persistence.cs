@@ -133,7 +133,7 @@ public partial class MainViewModel
             // Backwards compatibility migration from legacy tab CommandHistory
             foreach (var tabState in state.Tabs)
             {
-                if (tabState.CommandHistory == null || string.IsNullOrWhiteSpace(tabState.WorkingDirectory)) continue;
+                if (tabState == null || tabState.CommandHistory == null || string.IsNullOrWhiteSpace(tabState.WorkingDirectory)) continue;
                 foreach (var cmd in tabState.CommandHistory)
                 {
                     _pathCommandHistoryService.RecordCommand(tabState.WorkingDirectory, cmd);
@@ -150,7 +150,7 @@ public partial class MainViewModel
             // Backwards compatibility migration from legacy tab DirectoryHistory
             foreach (var tabState in state.Tabs)
             {
-                if (tabState.DirectoryHistory != null)
+                if (tabState?.DirectoryHistory != null)
                 {
                     _directoryHistoryService.ImportAll(tabState.DirectoryHistory);
                 }
@@ -216,6 +216,7 @@ public partial class MainViewModel
             ClosedTabs.Clear();
             foreach (var closedState in state.ClosedTabs.Take(MaxClosedTabsCount))
             {
+                if (closedState == null) continue;
                 ClosedTabs.Add(ClosedTabItemViewModel.FromTabState(closedState));
             }
         }
@@ -225,7 +226,7 @@ public partial class MainViewModel
     {
         foreach (var secState in secondaryWindows)
         {
-            if (secState.Tabs == null || secState.Tabs.Count == 0) continue;
+            if (secState == null || secState.Tabs == null || secState.Tabs.Count == 0) continue;
 
             var satelliteVm = CreateSatelliteViewModel();
             satelliteVm.WindowNumber = secState.WindowNumber;

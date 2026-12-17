@@ -18,10 +18,20 @@ public partial class TerminalTabView : UserControl
         {
             if (e.Property == IsVisibleProperty && e.NewValue is true)
             {
-                Dispatcher.UIThread.Post(FocusTerminal, DispatcherPriority.Input);
-                Dispatcher.UIThread.Post(FocusTerminal, DispatcherPriority.Loaded);
+                Dispatcher.UIThread.Post(FocusTerminalIfAllowed, DispatcherPriority.Input);
+                Dispatcher.UIThread.Post(FocusTerminalIfAllowed, DispatcherPriority.Loaded);
             }
         };
+    }
+
+    private void FocusTerminalIfAllowed()
+    {
+        if (TopLevel.GetTopLevel(this) is MainWindow mainWindow && !mainWindow.CanFocusActiveTerminal())
+        {
+            return;
+        }
+
+        FocusTerminal();
     }
 
     /// <summary>

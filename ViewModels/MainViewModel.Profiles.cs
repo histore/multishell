@@ -90,6 +90,7 @@ public partial class MainViewModel
     {
         void Update()
         {
+            if (_isDisposed) return;
             var loaded = _terminalProfileService.GetProfiles();
             Profiles.Clear();
             foreach (var p in loaded)

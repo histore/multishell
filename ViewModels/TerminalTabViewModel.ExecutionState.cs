@@ -18,6 +18,8 @@ public partial class TerminalTabViewModel
     public const string IdleStatusBrush = "#757D96";
 
     private long _commandStartTimestamp;
+    private long _lastCooldownRestartTick;
+    private int _pulseUiPending;
     private IDispatcherTimer? _activityCooldownTimer;
 
     internal TimeProvider TimeProvider { get; set; } = TimeProvider.System;
@@ -322,8 +324,14 @@ public partial class TerminalTabViewModel
     {
         if (_isDisposed) return;
 
+        if (Interlocked.CompareExchange(ref _pulseUiPending, 1, 0) != 0)
+        {
+            return;
+        }
+
         _dispatcherService.RunOnUi(() =>
         {
+            Interlocked.Exchange(ref _pulseUiPending, 0);
             if (!_isDisposed)
             {
                 PulseOutputActivityCore();
@@ -335,10 +343,19 @@ public partial class TerminalTabViewModel
     {
         if (ExecutionState != ProcessExecutionState.Running) return;
 
-        OutputActivityOpacity = 1.0;
-        IsOutputActive = true;
+        if (!IsOutputActive)
+        {
+            OutputActivityOpacity = 1.0;
+            IsOutputActive = true;
+            RestartCooldownTimer();
+            return;
+        }
 
-        RestartCooldownTimer();
+        var nowTick = Environment.TickCount64;
+        if (nowTick - _lastCooldownRestartTick >= 200)
+        {
+            RestartCooldownTimer();
+        }
     }
 
     internal void StopActivityCooldownTimer()
@@ -379,6 +396,7 @@ public partial class TerminalTabViewModel
 
         if (_activityCooldownTimer == null) return;
 
+        _lastCooldownRestartTick = Environment.TickCount64;
         _activityCooldownTimer.Stop();
         _activityCooldownTimer.Start();
     }

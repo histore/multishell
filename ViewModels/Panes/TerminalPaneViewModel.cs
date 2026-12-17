@@ -28,6 +28,8 @@ public partial class TerminalPaneViewModel : ViewModelBase, IDisposable
     private readonly EventHandler? _terminalModelSearchStateChangedHandler;
     private Timer? _silenceTimer;
     private DateTime? _commandStartTime;
+    private long _lastSilenceTimerResetTick;
+    private int _pulseUiPending;
     private volatile bool _isDisposed;
 
     internal StringBuilder InputLineBuffer { get; } = new();

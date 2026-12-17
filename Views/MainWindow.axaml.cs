@@ -339,16 +339,31 @@ public partial class MainWindow : Window
         return TerminalFocusHelper.FindActiveTerminal(TabContentControl, vm?.SelectedTab);
     }
 
+    internal bool CanFocusActiveTerminal()
+    {
+        if (IsAnyModalOpen() || HistoryDrawer?.IsDrawerOpen == true)
+        {
+            return false;
+        }
+
+        if (DataContext is MainViewModel vm && (vm.IsTabSwitcherOpen || vm.SelectedTab?.IsRenaming == true))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
     private void FocusActiveTerminal()
     {
-        if (DataContext is MainViewModel mainVm && mainVm.SelectedTab?.IsRenaming == true)
+        if (!CanFocusActiveTerminal())
         {
             return;
         }
 
         void DoFocus()
         {
-            if (DataContext is not MainViewModel vm || vm.SelectedTab?.IsRenaming == true)
+            if (DataContext is not MainViewModel vm || !CanFocusActiveTerminal())
             {
                 return;
             }

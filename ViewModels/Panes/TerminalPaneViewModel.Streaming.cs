@@ -25,21 +25,33 @@ public partial class TerminalPaneViewModel
     {
         if (_isDisposed) return;
 
-        _dispatcherService.RunOnUi(() =>
+        if (Interlocked.CompareExchange(ref _pulseUiPending, 1, 0) == 0)
         {
-            if (_isDisposed) return;
-            PaneIsOutputActive = true;
-            if (!IsExecuting)
+            _dispatcherService.RunOnUi(() =>
             {
-                IsExecuting = true;
-                _commandStartTime ??= DateTime.UtcNow;
-                UpdateExecutionStatusBadge("● ", "Process_Activity_Active", "Active");
-            }
-        });
+                Interlocked.Exchange(ref _pulseUiPending, 0);
+                if (_isDisposed) return;
+                PaneIsOutputActive = true;
+                if (!IsExecuting)
+                {
+                    IsExecuting = true;
+                    _commandStartTime ??= DateTime.UtcNow;
+                    UpdateExecutionStatusBadge("● ", "Process_Activity_Active", "Active");
+                }
+            });
+        }
+
+        var nowTick = Environment.TickCount64;
+        var lastTick = Interlocked.Read(ref _lastSilenceTimerResetTick);
+        if (lastTick != 0 && nowTick - lastTick < 200 && Volatile.Read(ref _silenceTimer) != null)
+        {
+            return;
+        }
 
         lock (_silenceTimerLock)
         {
             if (_isDisposed) return;
+            Interlocked.Exchange(ref _lastSilenceTimerResetTick, nowTick);
             if (_silenceTimer == null)
             {
                 _silenceTimer = new Timer(OnSilenceTimerElapsed, null, 1500, Timeout.Infinite);
@@ -117,6 +129,7 @@ public partial class TerminalPaneViewModel
         {
             _silenceTimer?.Dispose();
             _silenceTimer = null;
+            Interlocked.Exchange(ref _lastSilenceTimerResetTick, 0);
         }
         _commandStartTime = null;
 

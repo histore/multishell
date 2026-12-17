@@ -45,7 +45,7 @@ public partial class TerminalPaneView : UserControl
                     {
                         vm.Resize(vm.TerminalModel.Cols, vm.TerminalModel.Rows);
                     }
-                    if (vm.IsActive && !vm.IsSearchOpen)
+                    if (vm.IsActive && !vm.IsSearchOpen && CanAutoFocusTerminal())
                     {
                         Terminal.Focus();
                     }
@@ -121,6 +121,9 @@ public partial class TerminalPaneView : UserControl
         };
         DataContextChanged += OnDataContextChanged;
     }
+
+    private bool CanAutoFocusTerminal()
+        => TopLevel.GetTopLevel(this) is not MainWindow mainWindow || mainWindow.CanFocusActiveTerminal();
 
     public void FocusTerminal()
     {
@@ -237,7 +240,7 @@ public partial class TerminalPaneView : UserControl
             {
                 Dispatcher.UIThread.Post(() =>
                 {
-                    if (!ReferenceEquals(_currentVm, vm) || !vm.IsActive || vm.IsSearchOpen) return;
+                    if (!ReferenceEquals(_currentVm, vm) || !vm.IsActive || vm.IsSearchOpen || !CanAutoFocusTerminal()) return;
                     Terminal.Focus();
                 });
             }
@@ -247,7 +250,13 @@ public partial class TerminalPaneView : UserControl
         vm.StartSession();
         if (vm.IsActive && !vm.IsSearchOpen)
         {
-            Dispatcher.UIThread.Post(() => Terminal.Focus());
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (ReferenceEquals(_currentVm, vm) && vm.IsActive && !vm.IsSearchOpen && CanAutoFocusTerminal())
+                {
+                    Terminal.Focus();
+                }
+            });
         }
     }
 
