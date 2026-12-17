@@ -16,6 +16,8 @@ public class TabStatePersistenceService : ITabStatePersistenceService, IDisposab
     private readonly string _filePath;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
     private int _disposed;
+    private int _activeOperations;
+    private int _semaphoreDisposed;
 
     public TabStatePersistenceService(string? customFilePath = null)
     {
@@ -33,10 +35,12 @@ public class TabStatePersistenceService : ITabStatePersistenceService, IDisposab
 
     public async Task SaveStateAsync(WorkspaceState state, CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+        BeginOperation();
+        var acquired = false;
         try
         {
+            await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
             var json = JsonSerializer.Serialize(state, MultiShellJsonSerializerContext.Default.WorkspaceState);
             await AtomicFileHelper.WriteAllTextAtomicAsync(_filePath, json, cancellationToken).ConfigureAwait(false);
         }
@@ -50,22 +54,24 @@ public class TabStatePersistenceService : ITabStatePersistenceService, IDisposab
         }
         finally
         {
-            _semaphore.Release();
+            EndOperation(acquired);
         }
     }
 
     public async Task<WorkspaceState?> LoadStateAsync(CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+        BeginOperation();
+        var acquired = false;
         try
         {
+            await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
             if (!File.Exists(_filePath))
             {
                 return null;
             }
 
-            var json = await File.ReadAllTextAsync(_filePath, cancellationToken).ConfigureAwait(false);
+            var json = await AtomicFileHelper.ReadAllTextSharedAsync(_filePath, cancellationToken).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(json))
             {
                 return null;
@@ -84,12 +90,43 @@ public class TabStatePersistenceService : ITabStatePersistenceService, IDisposab
         }
         finally
         {
+            EndOperation(acquired);
+        }
+    }
+
+    private void BeginOperation()
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        Interlocked.Increment(ref _activeOperations);
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            EndOperation(acquired: false);
+            throw new ObjectDisposedException(nameof(TabStatePersistenceService));
+        }
+    }
+
+    private void EndOperation(bool acquired)
+    {
+        if (acquired)
+        {
             _semaphore.Release();
+        }
+        if (Interlocked.Decrement(ref _activeOperations) == 0 && Volatile.Read(ref _disposed) != 0)
+        {
+            TryDisposeSemaphore();
+        }
+    }
+
+    private void TryDisposeSemaphore()
+    {
+        if (Interlocked.Exchange(ref _semaphoreDisposed, 1) == 0)
+        {
+            _semaphore.Dispose();
         }
     }
 
     /// <summary>
-    /// Releases internal synchronization primitives.
+    /// Releases internal synchronization primitives once all in-flight operations finish.
     /// </summary>
     public void Dispose()
     {
@@ -98,6 +135,9 @@ public class TabStatePersistenceService : ITabStatePersistenceService, IDisposab
             return;
         }
 
-        _semaphore.Dispose();
+        if (Volatile.Read(ref _activeOperations) == 0)
+        {
+            TryDisposeSemaphore();
+        }
     }
 }

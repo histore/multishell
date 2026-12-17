@@ -334,6 +334,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
             OnPropertyChanged(nameof(NewTabTooltip));
             OnPropertyChanged(nameof(WindowTitle));
             OnPropertyChanged(nameof(CloseConfirmationMessage));
+            RefreshDynamicShortcutLabels();
         };
         _localizationService.LanguageChanged += _languageChangedHandler;
 
@@ -380,12 +381,32 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
         ReloadProfiles();
         if (!isSatellite)
         {
-            _initTask = DoInitializeWorkspaceAsync();
+            _initTask = InitializeWorkspaceSafelyAsync();
         }
         else
         {
             _isInitialized = true;
             _initTask = Task.CompletedTask;
+        }
+    }
+
+    private async Task InitializeWorkspaceSafelyAsync()
+    {
+        try
+        {
+            await DoInitializeWorkspaceAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MainViewModel] Workspace initialization failed: {ex}");
+            if (!_isDisposed && !_isInitialized)
+            {
+                await RunOnUiThreadAsync(() =>
+                {
+                    if (_isDisposed || _isInitialized) return;
+                    ApplyLoadedTabs(null);
+                });
+            }
         }
     }
 

@@ -44,7 +44,7 @@ public static class KeyGestureFormatter
         var gestures = keybindingService.GetEffectiveGestures(actionId, context);
         if (gestures.Count == 0)
         {
-            return passthroughLabel;
+            return string.Empty;
         }
 
         return string.Join(" / ", gestures.Select(FormatGesture));
@@ -82,28 +82,28 @@ public static class KeyGestureFormatter
     private static string FormatKeyName(string rawKey)
     {
         var normalized = KeyGestureSpec.NormalizeKeyName(rawKey);
-        return normalized switch
+        return normalized.ToUpperInvariant() switch
         {
-            "PageUp" => "PgUp",
-            "PageDown" => "PgDn",
-            "Insert" => "Ins",
-            "OemPlus" or "Add" => "+",
-            "OemMinus" or "Subtract" => "-",
-            "D0" or "NumPad0" => "0",
-            "D1" or "NumPad1" => "1",
-            "D2" or "NumPad2" => "2",
-            "D3" or "NumPad3" => "3",
-            "D4" or "NumPad4" => "4",
-            "D5" or "NumPad5" => "5",
-            "D6" or "NumPad6" => "6",
-            "D7" or "NumPad7" => "7",
-            "D8" or "NumPad8" => "8",
-            "D9" or "NumPad9" => "9",
-            "Right" => "➔",
-            "Left" => "⬅",
-            "Up" => "⬆",
-            "Down" => "⬇",
-            _ => normalized
+            "PAGEUP" => "PgUp",
+            "PAGEDOWN" => "PgDn",
+            "INSERT" => "Ins",
+            "OEMPLUS" or "ADD" => "+",
+            "OEMMINUS" or "SUBTRACT" => "-",
+            "D0" or "NUMPAD0" => "0",
+            "D1" or "NUMPAD1" => "1",
+            "D2" or "NUMPAD2" => "2",
+            "D3" or "NUMPAD3" => "3",
+            "D4" or "NUMPAD4" => "4",
+            "D5" or "NUMPAD5" => "5",
+            "D6" or "NUMPAD6" => "6",
+            "D7" or "NUMPAD7" => "7",
+            "D8" or "NUMPAD8" => "8",
+            "D9" or "NUMPAD9" => "9",
+            "RIGHT" => "➔",
+            "LEFT" => "⬅",
+            "UP" => "⬆",
+            "DOWN" => "⬇",
+            _ => normalized.Length == 1 ? normalized.ToUpperInvariant() : normalized
         };
     }
 }

@@ -11,10 +11,10 @@ public static partial class ShellCommandFilter
     [GeneratedRegex(@"^(chcp(\s+.*)?|\[Console\]::.*|\$OutputEncoding.*|\$function:prompt.*|Set-PSReadLineOption.*|__multishell_.*)$", RegexOptions.IgnoreCase)]
     private static partial Regex GetInternalConfigCommandRegex();
 
-    [GeneratedRegex(@"(https?://[^:\s]+:)[^@\s]+(@)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"((?:https?|ftps?|ssh|git)://[^:@/\s]*:)[^@\s]+(@)", RegexOptions.IgnoreCase)]
     private static partial Regex GetGitUrlCredentialsRegex();
 
-    [GeneratedRegex(@"(?i)(--(?:password|token|secret|api[_-]?key)(?:=|\s+))([^\s""']+|""[^""]*""|'[^']*')")]
+    [GeneratedRegex(@"(?i)((?:--|-)(?:password|token|secret|api[_-]?key|access[_-]?token|pat)(?:=|\s+))([^\s""']+|""[^""]*""|'[^']*')")]
     private static partial Regex GetSensitiveFlagRegex();
 
     [GeneratedRegex(@"(?i)(authorization:\s*bearer\s+|bearer\s+)([^\s""']+|""[^""]*""|'[^']*')")]

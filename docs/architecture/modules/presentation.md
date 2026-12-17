@@ -90,6 +90,7 @@ Views/
 ├── FunctionKeyRouting.cs              # Terminal vs. app function key routing policy
 ├── StoragePickerHelper.cs             # Shared Avalonia IStorageProvider file/folder picker helper (BL-LOW-005)
 ├── ClipboardHelper.cs                 # Shared defensive clipboard read/write & paste helper (BL-LOW-005)
+├── ShellTypeToIntConverter.cs         # AOT-safe ComboBox index <-> ShellType converter
 ├── Controls/
 │   ├── SettingsMenuButton.axaml       # Settings flyout menu button (theme, language, font size, modals)
 │   ├── SettingsMenuButton.axaml.cs    # Settings menu navigation event bridge

@@ -80,6 +80,7 @@ public sealed partial class ShellSession
 
             processHandle = new SafeFileHandle(processInfo.hProcess, ownsHandle: true);
             threadHandle = new SafeFileHandle(processInfo.hThread, ownsHandle: true);
+            _immediateExitCode = null;
             try
             {
                 _process = Process.GetProcessById(processInfo.dwProcessId);
@@ -88,6 +89,10 @@ public sealed partial class ShellSession
             {
                 System.Diagnostics.Debug.WriteLine($"[ShellSession.StartProcess] Child process {processInfo.dwProcessId} exited immediately: {ex.Message}");
                 _process = null;
+                if (NativeMethods.GetExitCodeProcess(processHandle, out int exitCode))
+                {
+                    _immediateExitCode = exitCode;
+                }
             }
         }
         finally
@@ -162,8 +167,7 @@ public sealed partial class ShellSession
             {
                 exePath = ShellDiscoveryService.ResolveExecutable("pwsh.exe") ??
                           ShellDiscoveryService.ResolveExecutable("powershell.exe") ??
-                          Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
-                if (!File.Exists(exePath)) exePath = "powershell.exe";
+                          "powershell.exe";
             }
 
             if (HasExplicitPowerShellCommandArgument(_customArguments))
@@ -228,9 +232,7 @@ public sealed partial class ShellSession
 
         if (_shellType == ShellType.WSL)
         {
-            string exePath = ShellDiscoveryService.ResolveExecutable("wsl.exe") ??
-                             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "wsl.exe");
-            if (!File.Exists(exePath)) exePath = "wsl.exe";
+            string exePath = ShellDiscoveryService.ResolveExecutable("wsl.exe") ?? "wsl.exe";
 
             string args = string.IsNullOrWhiteSpace(_customArguments) ? "" : $" {_customArguments.Trim()}";
             if (!string.IsNullOrWhiteSpace(workingDir) && !ContainsArgumentToken(args, "--cd"))
@@ -247,9 +249,7 @@ public sealed partial class ShellSession
         }
         else
         {
-            cmdPath = ShellDiscoveryService.ResolveExecutable("cmd.exe") ??
-                      Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
-            if (!File.Exists(cmdPath)) cmdPath = "cmd.exe";
+            cmdPath = ShellDiscoveryService.ResolveExecutable("cmd.exe") ?? "cmd.exe";
         }
 
         if (!string.IsNullOrWhiteSpace(_customArguments))
@@ -265,18 +265,36 @@ public sealed partial class ShellSession
 
         foreach (var token in SplitCommandLineArguments(customArguments))
         {
-            if (token.Equals("-Command", StringComparison.OrdinalIgnoreCase) ||
-                token.Equals("-c", StringComparison.OrdinalIgnoreCase) ||
-                token.Equals("-EncodedCommand", StringComparison.OrdinalIgnoreCase) ||
-                token.Equals("-ec", StringComparison.OrdinalIgnoreCase) ||
-                token.Equals("-File", StringComparison.OrdinalIgnoreCase) ||
-                token.Equals("-f", StringComparison.OrdinalIgnoreCase))
+            if (IsPowerShellCommandFlag(token))
             {
                 return true;
             }
         }
         return false;
     }
+
+    private static bool IsPowerShellCommandFlag(string token)
+    {
+        if (string.IsNullOrEmpty(token) || (token[0] != '-' && token[0] != '/'))
+        {
+            return false;
+        }
+
+        var name = token.AsSpan(1);
+        if (name.Equals("ec", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return IsUnambiguousPrefix(name, "Command")
+            || IsUnambiguousPrefix(name, "EncodedCommand")
+            || IsUnambiguousPrefix(name, "File");
+    }
+
+    private static bool IsUnambiguousPrefix(ReadOnlySpan<char> candidate, string fullParameter)
+        => candidate.Length >= 1
+        && candidate.Length <= fullParameter.Length
+        && fullParameter.AsSpan(0, candidate.Length).Equals(candidate, StringComparison.OrdinalIgnoreCase);
 
     private static string BuildAdditionalPowerShellFlags(string? customArguments)
     {

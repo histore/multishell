@@ -67,8 +67,16 @@ public class ShellDiscoveryService : IShellDiscoveryService
     {
         if (string.IsNullOrWhiteSpace(name)) return null;
 
+        var trimmedName = name.Trim();
+        if (trimmedName.IndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]) >= 0 ||
+            trimmedName.Contains("..", StringComparison.Ordinal) ||
+            !string.Equals(Path.GetFileName(trimmedName), trimmedName, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
         // 1. Resolve built-in Windows system binaries from System32 first to prevent PATH spoofing
-        var systemMatch = ResolveBuiltInSystemExecutable(name);
+        var systemMatch = ResolveBuiltInSystemExecutable(trimmedName);
         if (systemMatch != null) return systemMatch;
 
         // 2. Check qualified PATH directories
@@ -85,7 +93,7 @@ public class ShellDiscoveryService : IShellDiscoveryService
 
             try
             {
-                var candidate = Path.Combine(trimmedDir, name);
+                var candidate = Path.Combine(trimmedDir, trimmedName);
                 if (LinkDetectionHelper.IsSafeLocalPath(candidate) && File.Exists(candidate)) return candidate;
             }
             catch (Exception ex) when (ex is ArgumentException or PathTooLongException or NotSupportedException or UnauthorizedAccessException or IOException)
@@ -96,7 +104,7 @@ public class ShellDiscoveryService : IShellDiscoveryService
 
         // 3. Common user install locations (Scoop, WinGet, Cargo)
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (name.Equals("nu.exe", StringComparison.OrdinalIgnoreCase))
+        if (trimmedName.Equals("nu.exe", StringComparison.OrdinalIgnoreCase))
         {
             var cargoNu = Path.Combine(userProfile, ".cargo", "bin", "nu.exe");
             if (File.Exists(cargoNu)) return cargoNu;

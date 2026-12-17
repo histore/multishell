@@ -35,7 +35,7 @@ public partial class KeybindingsModalView : UserControl
         {
             await vm.HandleCapturedKeyGestureAsync(captured);
         }
-        catch (Exception ex) when (ex is IOException or JsonException or ObjectDisposedException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ObjectDisposedException or InvalidOperationException or NotSupportedException or OperationCanceledException)
         {
             System.Diagnostics.Debug.WriteLine($"[KeybindingsModalView.HandleCapturedGesture] Failed: {ex.Message}");
         }

@@ -1,13 +1,62 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace MultiShell.Services;
 
 /// <summary>
-/// Provides unified path normalization and validation logic across all services and platforms.
+/// Provides unified path normalization, case-sensitivity-aware comparison, and timestamp helpers across all services.
 /// </summary>
 public static class PathNormalizer
 {
+    /// <summary>
+    /// Comparer treating POSIX/WSL '/' paths as case-sensitive (Ordinal) and Windows paths as case-insensitive (OrdinalIgnoreCase).
+    /// </summary>
+    public static IEqualityComparer<string> PathComparer { get; } = new PathCaseAwareComparer();
+
+    /// <summary>
+    /// Determines whether a path represents a POSIX-style root/absolute path (not a forward-slash UNC //server/share).
+    /// </summary>
+    public static bool IsPosixPath(string? path)
+        => !string.IsNullOrWhiteSpace(path) && path.StartsWith('/') && !path.StartsWith("//", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Compares two normalized paths with POSIX case sensitivity and Windows case insensitivity.
+    /// </summary>
+    public static bool PathsEqual(string? left, string? right)
+        => PathComparer.Equals(left ?? string.Empty, right ?? string.Empty);
+
+    /// <summary>
+    /// Generates a strictly monotonic UTC timestamp to ensure sequential history ordering.
+    /// </summary>
+    internal static DateTime NextMonotonicTimestamp(ref DateTime lastTimestamp)
+    {
+        var now = DateTime.UtcNow;
+        if (now <= lastTimestamp)
+        {
+            now = lastTimestamp.AddTicks(1);
+        }
+        lastTimestamp = now;
+        return now;
+    }
+
+    private sealed class PathCaseAwareComparer : IEqualityComparer<string>
+    {
+        public bool Equals(string? x, string? y)
+        {
+            if (ReferenceEquals(x, y)) return true;
+            if (x is null || y is null) return false;
+            var comparison = (IsPosixPath(x) || IsPosixPath(y))
+                ? StringComparison.Ordinal
+                : StringComparison.OrdinalIgnoreCase;
+            return string.Equals(x, y, comparison);
+        }
+
+        public int GetHashCode(string obj)
+            => IsPosixPath(obj)
+                ? StringComparer.Ordinal.GetHashCode(obj)
+                : StringComparer.OrdinalIgnoreCase.GetHashCode(obj);
+    }
     /// <summary>
     /// Normalizes a directory path for consistent comparison and display.
     /// Resolves full paths where possible, trims whitespace, and strips non-root trailing directory separators.
@@ -33,7 +82,7 @@ public static class PathNormalizer
         }
 
         var trimmed = path.Trim();
-        if (trimmed.StartsWith('/'))
+        if (trimmed.StartsWith('/') && !trimmed.StartsWith("//", StringComparison.Ordinal))
         {
             var normalizedPosix = trimmed.TrimEnd('/');
             return string.IsNullOrEmpty(normalizedPosix) ? "/" : normalizedPosix;
@@ -63,8 +112,8 @@ public static class PathNormalizer
     {
         if (string.IsNullOrWhiteSpace(path)) return false;
 
-        // Do not prune WSL / POSIX style paths on Windows
-        if (path.StartsWith('/') ||
+        // Do not prune POSIX / WSL paths on Windows (reject forward-slash UNC //server/share)
+        if ((path.StartsWith('/') && !path.StartsWith("//", StringComparison.Ordinal)) ||
             path.StartsWith(@"\\wsl$\", StringComparison.OrdinalIgnoreCase) ||
             path.StartsWith(@"\\wsl.localhost\", StringComparison.OrdinalIgnoreCase))
         {

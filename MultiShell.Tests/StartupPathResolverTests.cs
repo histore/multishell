@@ -178,5 +178,6 @@ public class StartupPathResolverTests
 
         Assert.Null(_resolver.ResolveWorkingDirectory(@"\\192.168.1.50\share\folder"));
         Assert.Null(_resolver.ResolveWorkingDirectory(@"\\wsl-evil\share\folder"));
+        Assert.Null(_resolver.ResolveFromArgs(["--profile", "PowerShell"]));
     }
 }

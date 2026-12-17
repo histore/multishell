@@ -68,8 +68,24 @@ public static class ShellDirectoryChangeDetector
 
         try
         {
+            bool isPosixCurrentDir = currentWorkingDirectory.StartsWith('/') &&
+                                     !currentWorkingDirectory.StartsWith("//", StringComparison.Ordinal);
+
             if (targetPath == "..")
             {
+                if (isPosixCurrentDir)
+                {
+                    var trimmedPosix = currentWorkingDirectory.TrimEnd('/');
+                    if (string.IsNullOrEmpty(trimmedPosix))
+                    {
+                        resolvedDirectory = "/";
+                        return true;
+                    }
+                    int lastSlash = trimmedPosix.LastIndexOf('/');
+                    resolvedDirectory = lastSlash <= 0 ? "/" : trimmedPosix[..lastSlash];
+                    return true;
+                }
+
                 var parent = Directory.GetParent(currentWorkingDirectory)?.FullName;
                 if (!string.IsNullOrEmpty(parent) && LinkDetectionHelper.IsSafeLocalPath(parent) && Directory.Exists(parent))
                 {
@@ -79,6 +95,12 @@ public static class ShellDirectoryChangeDetector
             }
             else if (targetPath == "\\" || targetPath == "/")
             {
+                if (isPosixCurrentDir)
+                {
+                    resolvedDirectory = "/";
+                    return true;
+                }
+
                 var root = Path.GetPathRoot(currentWorkingDirectory);
                 if (!string.IsNullOrEmpty(root) && LinkDetectionHelper.IsSafeLocalPath(root) && Directory.Exists(root))
                 {
@@ -88,8 +110,13 @@ public static class ShellDirectoryChangeDetector
             }
             else if (targetPath.StartsWith('/'))
             {
-                resolvedDirectory = targetPath;
-                return true;
+                if (!targetPath.StartsWith("//", StringComparison.Ordinal) &&
+                    !targetPath.Equals("/?", StringComparison.Ordinal) &&
+                    LinkDetectionHelper.IsSafeLocalPath(targetPath))
+                {
+                    resolvedDirectory = targetPath;
+                    return true;
+                }
             }
             else if (Path.IsPathRooted(targetPath))
             {

@@ -333,5 +333,28 @@ public class TabStatePersistenceServiceTests : IDisposable
             Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task LoadStateAsync_WithNullTabsJson_DoesNotThrowInMainViewModelInitialization()
+    {
+        await File.WriteAllTextAsync(_tempFile, "{\"version\":2,\"tabs\":null}");
+        using var service = new TabStatePersistenceService(_tempFile);
+
+        var loaded = await service.LoadStateAsync();
+        Assert.NotNull(loaded);
+        Assert.Null(loaded!.Tabs);
+    }
+
+    [Fact]
+    public async Task Dispose_WhileSaveStateAsyncInProgress_DoesNotThrowObjectDisposedException()
+    {
+        using var service = new TabStatePersistenceService(_tempFile);
+        var state = new WorkspaceState([new TabState("Tab 1", @"C:\work")], 0);
+        var saveTask = service.SaveStateAsync(state);
+        service.Dispose();
+
+        var ex = await Record.ExceptionAsync(() => saveTask);
+        Assert.Null(ex);
+    }
 }
 

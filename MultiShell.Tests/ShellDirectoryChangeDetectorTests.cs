@@ -91,4 +91,22 @@ public class ShellDirectoryChangeDetectorTests
         Assert.False(result);
         Assert.Null(resolved);
     }
+
+    [Theory]
+    [InlineData("cd //evil-server/share", @"C:\Test")]
+    [InlineData("cd /?", @"C:\Test")]
+    public void TryDetectDirectoryChange_RejectsForwardSlashUncAndHelpFlags(string command, string cwd)
+    {
+        var result = ShellDirectoryChangeDetector.TryDetectDirectoryChange(command, cwd, out var resolved);
+        Assert.False(result);
+        Assert.Null(resolved);
+    }
+
+    [Fact]
+    public void TryDetectDirectoryChange_PosixCdParent_ResolvesPosixParentDirectory()
+    {
+        var result = ShellDirectoryChangeDetector.TryDetectDirectoryChange("cd ..", "/home/user/proj", out var resolved);
+        Assert.True(result);
+        Assert.Equal("/home/user", resolved);
+    }
 }

@@ -335,4 +335,37 @@ public class KeybindingServiceTests
             }
         });
     }
+
+    [Fact]
+    public void ResolveAction_PartialShellOverrideWithTargetGesture_DoesNotPromoteLeftoverDefaultOverGlobalOverride()
+    {
+        var service = new KeybindingService(new KeybindingsConfig(
+            Overrides:
+            [
+                // Action A (PaneSplitRight) defaults: [Alt+Shift+Right, Alt+Shift+V]
+                // Partial Shell override replaces only Alt+Shift+Right -> Alt+Shift+V remains BuiltInDefault
+                new KeybindingOverride(
+                    KeybindingActions.PaneSplitRight,
+                    KeybindingBehavior.Bind,
+                    Gestures: [new KeyGestureSpec("B", Ctrl: true, Shift: true)],
+                    TargetGesture: new KeyGestureSpec("Right", Shift: true, Alt: true),
+                    ShellTypes: [ShellType.WSL]),
+                // Action B (DrawerActions) explicitly binds Alt+Shift+V globally
+                new KeybindingOverride(
+                    KeybindingActions.DrawerActions,
+                    KeybindingBehavior.Bind,
+                    Gestures: [new KeyGestureSpec("V", Shift: true, Alt: true)])
+            ]));
+
+        var wslCtx = new KeybindingContext(ShellType.WSL, IsPaneFocused: true, IsAlternateBufferActive: false);
+        Assert.Equal(KeybindingActions.DrawerActions, service.ResolveAction(new KeyGestureSpec("V", Shift: true, Alt: true), wslCtx));
+        Assert.Equal(KeybindingActions.PaneSplitRight, service.ResolveAction(new KeyGestureSpec("B", Ctrl: true, Shift: true), wslCtx));
+    }
+
+    [Fact]
+    public void KeyGestureFormatter_HandlesLowercaseKeyNamesConsistently()
+    {
+        Assert.Equal("Ctrl + PgUp", KeyGestureFormatter.FormatGesture(new KeyGestureSpec("pageup", Ctrl: true)));
+        Assert.Equal("Ctrl + +", KeyGestureFormatter.FormatGesture(new KeyGestureSpec("oemplus", Ctrl: true)));
+    }
 }

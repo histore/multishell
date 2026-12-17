@@ -280,6 +280,10 @@ public sealed class ShellTypeListJsonConverter : JsonConverter<List<ShellType>?>
                     result.Add(parsed);
                 }
             }
+            else if (reader.TokenType is JsonTokenType.StartArray or JsonTokenType.StartObject)
+            {
+                reader.Skip();
+            }
         }
 
         throw new JsonException("Unexpected end of JSON array for shellTypes.");

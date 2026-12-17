@@ -74,6 +74,7 @@
                                 <DataTemplate DataType="vm:TerminalProfileItemViewModel">
                                     <Button Command="{Binding $parent[dialogs:WelcomeDashboardView].((vm:MainViewModel)DataContext).AddNewTabWithProfileCommand}"
                                             CommandParameter="{Binding}"
+                                            IsEnabled="{Binding IsAvailable}"
                                             Classes="profileCardBtn"
                                             Margin="0,0,12,12"
                                             Width="200"

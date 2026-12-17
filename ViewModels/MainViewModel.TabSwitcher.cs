@@ -167,7 +167,11 @@ public partial class MainViewModel
         }
         else
         {
-            if (TabSwitcherSelectedIndex >= Tabs.Count)
+            if (TabSwitcherSelectedIndex < 0)
+            {
+                TabSwitcherSelectedIndex = 0;
+            }
+            else if (TabSwitcherSelectedIndex >= Tabs.Count)
             {
                 TabSwitcherSelectedIndex = Tabs.Count - 1;
             }

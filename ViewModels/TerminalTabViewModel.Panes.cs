@@ -215,6 +215,7 @@ public partial class TerminalTabViewModel
         if (isInitialSessionPane)
         {
             DetachInitialSessionHandlers();
+            _initialPane = null;
         }
 
         paneToClose.Dispose();
@@ -290,18 +291,22 @@ public partial class TerminalTabViewModel
     public void FocusNextPane()
     {
         if (_panes.Count <= 1) return;
-        var currentIndex = _panes.IndexOf(ActivePane);
-        var nextIndex = (currentIndex + 1) % _panes.Count;
-        SetActivePane(_panes[nextIndex]);
+        var orderedPanes = RootPaneNode.GetLeaves().ToList();
+        if (orderedPanes.Count <= 1) return;
+        var currentIndex = orderedPanes.IndexOf(ActivePane);
+        var nextIndex = currentIndex >= 0 ? (currentIndex + 1) % orderedPanes.Count : 0;
+        SetActivePane(orderedPanes[nextIndex]);
     }
 
     [RelayCommand]
     public void FocusPreviousPane()
     {
         if (_panes.Count <= 1) return;
-        var currentIndex = _panes.IndexOf(ActivePane);
-        var prevIndex = (currentIndex - 1 + _panes.Count) % _panes.Count;
-        SetActivePane(_panes[prevIndex]);
+        var orderedPanes = RootPaneNode.GetLeaves().ToList();
+        if (orderedPanes.Count <= 1) return;
+        var currentIndex = orderedPanes.IndexOf(ActivePane);
+        var prevIndex = currentIndex >= 0 ? (currentIndex - 1 + orderedPanes.Count) % orderedPanes.Count : 0;
+        SetActivePane(orderedPanes[prevIndex]);
     }
 
     /// <summary>
@@ -332,31 +337,29 @@ public partial class TerminalTabViewModel
         var leaf = RootPaneNode.FindLeaf(ActivePane);
         if (leaf == null) return;
 
-        var parent = RootPaneNode.FindParent(leaf);
-        if (parent is SplitPaneNodeViewModel split)
+        var desiredOrientation = direction is PaneNavigationDirection.Left or PaneNavigationDirection.Right
+            ? PaneSplitDirection.Vertical
+            : PaneSplitDirection.Horizontal;
+
+        IPaneNodeViewModel? current = leaf;
+        while (current != null)
         {
-            if (split.Orientation == PaneSplitDirection.Vertical)
+            var parent = RootPaneNode.FindParent(current);
+            if (parent is not SplitPaneNodeViewModel split)
             {
-                if (direction == PaneNavigationDirection.Left)
-                {
-                    split.SplitRatio = Math.Clamp(split.SplitRatio - delta, 0.1, 0.9);
-                }
-                else if (direction == PaneNavigationDirection.Right)
-                {
-                    split.SplitRatio = Math.Clamp(split.SplitRatio + delta, 0.1, 0.9);
-                }
+                break;
             }
-            else // Horizontal
+
+            if (split.Orientation == desiredOrientation)
             {
-                if (direction == PaneNavigationDirection.Up)
-                {
-                    split.SplitRatio = Math.Clamp(split.SplitRatio - delta, 0.1, 0.9);
-                }
-                else if (direction == PaneNavigationDirection.Down)
-                {
-                    split.SplitRatio = Math.Clamp(split.SplitRatio + delta, 0.1, 0.9);
-                }
+                double signedDelta = direction is PaneNavigationDirection.Left or PaneNavigationDirection.Up
+                    ? -delta
+                    : delta;
+                split.SplitRatio = Math.Clamp(split.SplitRatio + signedDelta, 0.1, 0.9);
+                return;
             }
+
+            current = split;
         }
     }
 

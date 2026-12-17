@@ -14,6 +14,7 @@ public sealed class TerminalUiFeedCoordinator : IDisposable
     private readonly AnsiStreamProcessor _ansiStreamProcessor = new();
     private readonly StringBuilder _pendingUiFeedBuffer;
     private readonly Lock _pendingUiFeedLock = new();
+    private readonly Lock _feedSyncLock = new();
     private bool _isUiFeedScheduled;
     private volatile bool _isDisposed;
 
@@ -69,12 +70,19 @@ public sealed class TerminalUiFeedCoordinator : IDisposable
 
             if (!_isDisposed)
             {
-                terminalModel.Feed(batchText);
+                lock (_feedSyncLock)
+                {
+                    if (!_isDisposed)
+                    {
+                        terminalModel.Feed(batchText);
+                    }
+                }
             }
         }
         else
         {
             // Coalesce rapid PTY chunks onto the UI thread so background tabs process output reliably without starving (REQ-TERM-011)
+            bool shouldSchedule = false;
             lock (_pendingUiFeedLock)
             {
                 if (_isDisposed) return;
@@ -82,8 +90,14 @@ public sealed class TerminalUiFeedCoordinator : IDisposable
                 if (!_isUiFeedScheduled)
                 {
                     _isUiFeedScheduled = true;
-                    dispatcherService.Post(() => Flush(terminalModel));
+                    shouldSchedule = true;
                 }
+            }
+
+            // Dispatch outside _pendingUiFeedLock so synchronous Post fallbacks (shutdown / headless) cannot recurse on Lock
+            if (shouldSchedule && !_isDisposed)
+            {
+                dispatcherService.Post(() => Flush(terminalModel));
             }
         }
     }
@@ -105,7 +119,13 @@ public sealed class TerminalUiFeedCoordinator : IDisposable
 
         if (!_isDisposed)
         {
-            terminalModel.Feed(batchText);
+            lock (_feedSyncLock)
+            {
+                if (!_isDisposed)
+                {
+                    terminalModel.Feed(batchText);
+                }
+            }
         }
     }
 

@@ -56,19 +56,23 @@ public class StartupPathResolver : IStartupPathResolver
             return !string.IsNullOrWhiteSpace(dirName) && Directory.Exists(dirName) ? dirName : null;
         }
 
-        // Check if parent directory exists (e.g. path to a non-existent or newly created file)
-        try
+        // Check if parent directory exists only when input expresses an explicit path (rooted or contains separators)
+        if (Path.IsPathRooted(trimmed) ||
+            trimmed.IndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]) >= 0)
         {
-            var parentDir = Path.GetDirectoryName(fullPath);
-            if (!string.IsNullOrWhiteSpace(parentDir) && Directory.Exists(parentDir))
+            try
             {
-                return parentDir;
+                var parentDir = Path.GetDirectoryName(fullPath);
+                if (!string.IsNullOrWhiteSpace(parentDir) && Directory.Exists(parentDir))
+                {
+                    return parentDir;
+                }
             }
-        }
-        catch (Exception ex) when (ex is ArgumentException or PathTooLongException or NotSupportedException or UnauthorizedAccessException or IOException or System.Security.SecurityException)
-        {
-            // Ignore invalid path syntax
-            System.Diagnostics.Debug.WriteLine($"[StartupPathResolver.ResolveWorkingDirectory] Parent dir check failed: {ex.Message}");
+            catch (Exception ex) when (ex is ArgumentException or PathTooLongException or NotSupportedException or UnauthorizedAccessException or IOException or System.Security.SecurityException)
+            {
+                // Ignore invalid path syntax
+                System.Diagnostics.Debug.WriteLine($"[StartupPathResolver.ResolveWorkingDirectory] Parent dir check failed: {ex.Message}");
+            }
         }
 
         return null;

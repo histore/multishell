@@ -252,6 +252,7 @@ public partial class TerminalTabViewModel
     {
         void Update()
         {
+            if (_isDisposed) return;
             SyncDirectoryHistory();
             SyncGlobalHistory();
             HistoryChanged?.Invoke(this);
@@ -278,8 +279,9 @@ public partial class TerminalTabViewModel
     {
         void Update()
         {
+            if (_isDisposed) return;
             var currentNormalized = PathCommandHistoryService.NormalizePath(WorkingDirectory);
-            if (string.IsNullOrEmpty(changedNormalizedPath) || string.Equals(currentNormalized, changedNormalizedPath, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrEmpty(changedNormalizedPath) || PathNormalizer.PathsEqual(currentNormalized, changedNormalizedPath))
             {
                 SyncCommandHistoryFromPath();
             }

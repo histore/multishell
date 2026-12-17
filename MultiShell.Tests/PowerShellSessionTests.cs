@@ -410,5 +410,35 @@ public class PowerShellSessionTests
         Assert.Contains("-WorkingDirectory \"C:\\My Folder\"", cmd);
         Assert.Contains(" -NoLogo -NoExit -EncodedCommand ", cmd);
     }
+
+    [Fact]
+    public void CheckForOscSequences_SanitizesDirectoryChangedAndRespectsStreamOrder()
+    {
+        using var session = new ShellSession("OscOrder", @"C:\Start");
+        var receivedDirs = new System.Collections.Generic.List<string>();
+        session.WorkingDirectoryChanged += dir => receivedDirs.Add(dir);
+
+        // 1. Control chars in OSC 7 must be sanitized before firing WorkingDirectoryChanged
+        session.CheckForOscSequences(Encoding.UTF8.GetBytes("\x1b]7;file:///C:/dir%0Aname\x07"));
+        Assert.Single(receivedDirs);
+        Assert.Equal("C:/dir name", receivedDirs[0]);
+        Assert.Equal("C:/dir name", session.WorkingDirectory);
+
+        // 2. Later OSC 9;9 in same chunk must win over earlier OSC 7, and UNC // path must be rejected
+        session.CheckForOscSequences(Encoding.UTF8.GetBytes("\x1b]7;file:///C:/old\x07...\x1b]9;9;\"C:\\new\"\x07\x1b]9;9;\"//evil/share\"\x07"));
+        Assert.Equal(@"C:\new", session.WorkingDirectory);
+        Assert.Equal(@"C:\new", receivedDirs[^1]);
+    }
+
+    [Theory]
+    [InlineData("-enc ZQBjAGgAbwA=")]
+    [InlineData("-co Get-Date")]
+    [InlineData("-fi C:\\script.ps1")]
+    public void GenerateShellCommandLine_RecognizesPowerShellPrefixCommandArguments(string customArgs)
+    {
+        using var psSession = new ShellSession("PrefixPs", shellType: ShellType.PowerShell, customExecutable: "pwsh.exe", customArguments: customArgs);
+        var cmd = psSession.GenerateShellCommandLine(null);
+        Assert.Equal($"\"pwsh.exe\" {customArgs}", cmd);
+    }
 }
 

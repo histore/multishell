@@ -91,7 +91,7 @@ public partial class MainViewModel
         {
             _pathCommandHistoryService.ImportAll(state.PathCommandHistory);
         }
-        else
+        else if (state.Tabs != null)
         {
             // Backwards compatibility migration from legacy tab CommandHistory
             foreach (var tabState in state.Tabs)
@@ -108,7 +108,7 @@ public partial class MainViewModel
         {
             _directoryHistoryService.ImportAll(state.SharedDirectoryHistory);
         }
-        else
+        else if (state.Tabs != null)
         {
             // Backwards compatibility migration from legacy tab DirectoryHistory
             foreach (var tabState in state.Tabs)
@@ -135,10 +135,11 @@ public partial class MainViewModel
             Tabs.Clear();
             _tabCounter = 0;
 
-            if (state != null && state.Tabs.Count > 0)
+            if (state != null && state.Tabs is { Count: > 0 })
             {
                 foreach (var tabState in state.Tabs.Take(MaxRestoreTabsLimit))
                 {
+                    if (tabState == null) continue;
                     _tabCounter++;
                     var tabVm = CreateRestoredTabViewModel(tabState, _tabCounter);
                     RegisterTabEvents(tabVm);
@@ -191,6 +192,7 @@ public partial class MainViewModel
 
             foreach (var tabState in secState.Tabs.Take(MaxRestoreTabsLimit))
             {
+                if (tabState == null) continue;
                 var tabVm = CreateRestoredTabViewModel(tabState, satelliteVm.Tabs.Count + 1);
                 satelliteVm.AttachTab(tabVm);
             }

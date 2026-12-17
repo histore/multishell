@@ -258,11 +258,20 @@
                                                             Background="{DynamicResource AppSurfaceBackground}"
                                                             BorderBrush="{DynamicResource AppBorder}"
                                                             BorderThickness="1">
-                                                        <TextBlock Text="{Binding BadgeText}"
-                                                                   FontFamily="{StaticResource AppMonoFontFamily}"
-                                                                   FontSize="9"
-                                                                   FontWeight="Bold"
-                                                                   Foreground="{DynamicResource AppTextMuted}" />
+                                                        <Panel>
+                                                            <TextBlock Text="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Loc[History_Badge_Command]}"
+                                                                       IsVisible="{Binding IsCommand}"
+                                                                       FontFamily="{StaticResource AppMonoFontFamily}"
+                                                                       FontSize="9"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="{DynamicResource AppTextMuted}" />
+                                                            <TextBlock Text="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).Loc[History_Badge_Directory]}"
+                                                                       IsVisible="{Binding IsDirectory}"
+                                                                       FontFamily="{StaticResource AppMonoFontFamily}"
+                                                                       FontSize="9"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="{DynamicResource AppTextMuted}" />
+                                                        </Panel>
                                                     </Border>
                                                     <TextBlock Grid.Column="1"
                                                                Text="{Binding IconText}"

@@ -1,8 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:MultiShell.ViewModels"
+             xmlns:views="using:MultiShell.Views"
              x:Class="MultiShell.Views.Dialogs.ProfilesModalView"
              x:DataType="vm:MainViewModel"
+             Focusable="True"
              KeyboardNavigation.TabNavigation="Cycle">
     <Grid x:Name="ProfilesModalOverlay"
           HorizontalAlignment="Stretch"
@@ -136,7 +138,7 @@
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Spacing="2" Margin="6,0,0,0">
                                         <TextBlock Text="{Binding Loc[Profiles_Field_ShellType]}" FontSize="11" Foreground="{DynamicResource AppTextSecondary}" />
-                                        <ComboBox SelectedIndex="{Binding EditingShellType}" HorizontalAlignment="Stretch">
+                                        <ComboBox SelectedIndex="{Binding EditingShellType, Converter={x:Static views:ShellTypeToIntConverter.Instance}, Mode=TwoWay}" HorizontalAlignment="Stretch">
                                             <ComboBoxItem Content="{Binding Loc[Shell_PowerShell]}" />
                                             <ComboBoxItem Content="{Binding Loc[Shell_NuShell]}" />
                                             <ComboBoxItem Content="{Binding Loc[Shell_WSL]}" />

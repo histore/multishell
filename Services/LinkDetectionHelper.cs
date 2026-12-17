@@ -222,8 +222,9 @@ public static partial class LinkDetectionHelper
                 }
             }
 
-            // 2. Direct path check (rooted path, or fallback relative to current process when no tab CWD matched)
-            if (File.Exists(cleanPath) || Directory.Exists(cleanPath))
+            // 2. Direct path check (rooted path, or relative to current process only when no explicit tab CWD is provided)
+            if ((isRooted || string.IsNullOrWhiteSpace(workingDirectory)) &&
+                (File.Exists(cleanPath) || Directory.Exists(cleanPath)))
             {
                 resolvedPath = Path.GetFullPath(cleanPath);
                 CacheResolution(cacheKey, true, resolvedPath, now);

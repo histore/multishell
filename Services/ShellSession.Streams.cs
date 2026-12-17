@@ -208,29 +208,62 @@ public sealed partial class ShellSession
             lastProcessedIndex = Math.Max(lastProcessedIndex, match.Index + match.Length);
         }
 
-        var matches9 = GetOsc9Regex().Matches(currentBuffer);
-        if (matches9.Count > 0)
+        string? latestValidSanitizedDir = null;
+        int latestDirEndIndex = -1;
+
+        foreach (Match m9 in GetOsc9Regex().Matches(currentBuffer))
         {
-            var candidate = matches9[^1].Groups[1].Value.Trim();
-            if (TryApplyDirectoryUpdate(candidate))
+            int end = m9.Index + m9.Length;
+            lastProcessedIndex = Math.Max(lastProcessedIndex, end);
+            if (end >= latestDirEndIndex && TryNormalizeSafeDirectoryCandidate(m9.Groups[1].Value, out var sanitized9))
             {
-                directoryUpdate = candidate;
+                latestValidSanitizedDir = sanitized9;
+                latestDirEndIndex = end;
             }
-            lastProcessedIndex = Math.Max(lastProcessedIndex, matches9[^1].Index + matches9[^1].Length);
         }
 
-        var matches7 = GetOsc7Regex().Matches(currentBuffer);
-        if (matches7.Count > 0)
+        foreach (Match m7 in GetOsc7Regex().Matches(currentBuffer))
         {
-            var candidate = NormalizeOsc7Path(Uri.UnescapeDataString(matches7[^1].Groups[1].Value.Trim()));
-            if (TryApplyDirectoryUpdate(candidate))
+            int end = m7.Index + m7.Length;
+            lastProcessedIndex = Math.Max(lastProcessedIndex, end);
+            if (end >= latestDirEndIndex &&
+                TryNormalizeSafeDirectoryCandidate(NormalizeOsc7Path(Uri.UnescapeDataString(m7.Groups[1].Value)), out var sanitized7))
             {
-                directoryUpdate = candidate;
+                latestValidSanitizedDir = sanitized7;
+                latestDirEndIndex = end;
             }
-            lastProcessedIndex = Math.Max(lastProcessedIndex, matches7[^1].Index + matches7[^1].Length);
+        }
+
+        if (latestValidSanitizedDir != null && TrySetWorkingDirectory(latestValidSanitizedDir))
+        {
+            directoryUpdate = latestValidSanitizedDir;
         }
 
         return lastProcessedIndex;
+    }
+
+    private static bool TryNormalizeSafeDirectoryCandidate(string rawPath, out string sanitized)
+    {
+        sanitized = SanitizeOscControlCharacters(rawPath).Trim();
+        if (string.IsNullOrWhiteSpace(sanitized))
+        {
+            return false;
+        }
+
+        bool isPosix = sanitized.StartsWith('/') && !sanitized.StartsWith("//", StringComparison.Ordinal);
+        return isPosix || LinkDetectionHelper.IsSafeLocalPath(sanitized);
+    }
+
+    private bool TrySetWorkingDirectory(string sanitized)
+    {
+        bool isPosix = sanitized.StartsWith('/') && !sanitized.StartsWith("//", StringComparison.Ordinal);
+        var comparison = isPosix ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        if (!string.Equals(WorkingDirectory, sanitized, comparison))
+        {
+            WorkingDirectory = sanitized;
+            return true;
+        }
+        return false;
     }
 
     private static string NormalizeOsc7Path(string path)
@@ -287,23 +320,5 @@ public sealed partial class ShellSession
             }
         }
         return sb.ToString();
-    }
-
-    private bool TryApplyDirectoryUpdate(string path)
-    {
-        var sanitized = SanitizeOscControlCharacters(path).Trim();
-        if (string.IsNullOrWhiteSpace(sanitized)) return false;
-
-        if (!sanitized.StartsWith('/') && !LinkDetectionHelper.IsSafeLocalPath(sanitized))
-        {
-            return false;
-        }
-
-        if (!string.Equals(WorkingDirectory, sanitized, StringComparison.OrdinalIgnoreCase))
-        {
-            WorkingDirectory = sanitized;
-            return true;
-        }
-        return false;
     }
 }

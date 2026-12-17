@@ -265,4 +265,25 @@ public class LinkDetectionHelperTests
             Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void TryResolveFilePath_WithExplicitTabWorkingDirectory_DoesNotFallbackToProcessCwd()
+    {
+        var hostFile = Path.Combine(Environment.CurrentDirectory, $"multishell_host_only_{Guid.NewGuid():N}.txt");
+        var tabDir = Path.Combine(Path.GetTempPath(), $"multishell_tab_empty_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tabDir);
+        File.WriteAllText(hostFile, "host");
+
+        try
+        {
+            var fileName = Path.GetFileName(hostFile);
+            Assert.False(LinkDetectionHelper.TryResolveFilePath(fileName, tabDir, out _));
+            Assert.True(LinkDetectionHelper.TryResolveFilePath(fileName, null, out _));
+        }
+        finally
+        {
+            if (File.Exists(hostFile)) File.Delete(hostFile);
+            if (Directory.Exists(tabDir)) Directory.Delete(tabDir, true);
+        }
+    }
 }

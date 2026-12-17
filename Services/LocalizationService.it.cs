@@ -264,6 +264,8 @@ public partial class LocalizationService
         ["Keybindings_Warning_AltGr"] = "Avviso: Ctrl+Alt+<Tasto> può entrare in conflitto con AltGr sulle tastiere internazionali.",
         ["Keybindings_Warning_TerminalShadowing"] = "Avviso: Tasti senza modificatori o tasti F senza Ctrl+Shift possono intercettare l'input del terminale.",
         ["Keybindings_Info_GlobalShadowedByShell_Format"] = "Info: Sostituisce la scorciatoia globale di «{0}» nell'ambito {1}.",
-        ["Keybindings_NoShellSelected_Error"] = "Seleziona almeno un tipo di terminale."
+        ["Keybindings_NoShellSelected_Error"] = "Seleziona almeno un tipo di terminale.",
+        ["History_Badge_Command"] = "CMD",
+        ["History_Badge_Directory"] = "CAR"
     };
 }

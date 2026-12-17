@@ -64,6 +64,10 @@ public class WindowCoordinatorService : IWindowCoordinatorService
             bool makePrimary = isPrimary ?? (_windows.Count == 0);
             if (makePrimary)
             {
+                foreach (var existing in _windows)
+                {
+                    existing.IsPrimary = false;
+                }
                 viewModel.IsPrimary = true;
                 viewModel.WindowNumber = 1;
             }
@@ -131,6 +135,10 @@ public class WindowCoordinatorService : IWindowCoordinatorService
                     disposable.Dispose();
                 }
             }
+            lock (_lock)
+            {
+                _closingWindows.Remove(sourceWindow);
+            }
             sourceWindow.AttachTab(tab);
             throw;
         }
@@ -144,8 +152,20 @@ public class WindowCoordinatorService : IWindowCoordinatorService
         // 1. Detach tab from secondary source window
         sourceWindow.DetachTab(tab);
 
-        // 2. Attach tab to primary window
-        primary.AttachTab(tab);
+        try
+        {
+            // 2. Attach tab to primary window
+            primary.AttachTab(tab);
+        }
+        catch
+        {
+            lock (_lock)
+            {
+                _closingWindows.Remove(sourceWindow);
+            }
+            sourceWindow.AttachTab(tab);
+            throw;
+        }
 
         // 3. If source secondary window has no remaining tabs, request closing it via CloseWindowAsync (idempotent via _closingWindows)
         if (sourceWindow.TabCount == 0)
@@ -225,8 +245,20 @@ public class WindowCoordinatorService : IWindowCoordinatorService
         // 1. Detach from source window without disposing running session (Zero PTY Restart)
         sourceWindow.DetachTab(tab);
 
-        // 2. Attach to target window at target index
-        targetWindow.AttachTab(tab, insertIndex);
+        try
+        {
+            // 2. Attach to target window at target index
+            targetWindow.AttachTab(tab, insertIndex);
+        }
+        catch
+        {
+            lock (_lock)
+            {
+                _closingWindows.Remove(sourceWindow);
+            }
+            sourceWindow.AttachTab(tab);
+            throw;
+        }
 
         // 3. If source was a secondary satellite window with no remaining tabs, request closing it
         if (!sourceWindow.IsPrimary && sourceWindow.TabCount == 0)

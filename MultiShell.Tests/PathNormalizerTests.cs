@@ -85,4 +85,12 @@ public class PathNormalizerTests
         var result = PathNormalizer.DirectoryExistsOrNonWindows(nonExistent);
         Assert.False(result);
     }
+
+    [Theory]
+    [InlineData("//evil-server/share")]
+    [InlineData("//192.168.1.50/share/folder")]
+    public void DirectoryExistsOrNonWindows_RejectsForwardSlashUncPaths(string path)
+    {
+        Assert.False(PathNormalizer.DirectoryExistsOrNonWindows(path));
+    }
 }

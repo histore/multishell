@@ -264,6 +264,8 @@ public partial class LocalizationService
         ["Keybindings_Warning_AltGr"] = "Warning: Ctrl+Alt+<Key> may collide with AltGr on international keyboards.",
         ["Keybindings_Warning_TerminalShadowing"] = "Warning: Unmodified keys or F-keys without Ctrl+Shift may intercept terminal/TUI input.",
         ["Keybindings_Info_GlobalShadowedByShell_Format"] = "Info: Overrides global binding for '{0}' in scope {1}.",
-        ["Keybindings_NoShellSelected_Error"] = "Select at least one terminal type."
+        ["Keybindings_NoShellSelected_Error"] = "Select at least one terminal type.",
+        ["History_Badge_Command"] = "CMD",
+        ["History_Badge_Directory"] = "DIR"
     };
 }

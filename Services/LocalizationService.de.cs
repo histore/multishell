@@ -264,6 +264,8 @@ public partial class LocalizationService
         ["Keybindings_Warning_AltGr"] = "Hinweis: Strg+Alt+<Taste> kann auf internationalen Tastaturen mit AltGr kollidieren.",
         ["Keybindings_Warning_TerminalShadowing"] = "Hinweis: Reine Tasten ohne Modifier oder F-Tasten ohne Strg+Umschalt können Terminal-/TUI-Eingaben abfangen.",
         ["Keybindings_Info_GlobalShadowedByShell_Format"] = "Hinweis: Überschreibt globale Belegung von „{0}“ im Scope {1}.",
-        ["Keybindings_NoShellSelected_Error"] = "Mindestens einen Terminaltyp auswählen."
+        ["Keybindings_NoShellSelected_Error"] = "Mindestens einen Terminaltyp auswählen.",
+        ["History_Badge_Command"] = "BEF",
+        ["History_Badge_Directory"] = "ORD"
     };
 }

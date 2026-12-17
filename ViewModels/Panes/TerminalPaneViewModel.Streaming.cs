@@ -21,7 +21,7 @@ public partial class TerminalPaneViewModel
         _uiFeedCoordinator.ProcessAndFeed(data.Span, IsDarkTerminalTheme, Session, TerminalModel, _dispatcherService);
     }
 
-    private void PulseOutputActivity()
+    internal void PulseOutputActivity()
     {
         if (_isDisposed) return;
 

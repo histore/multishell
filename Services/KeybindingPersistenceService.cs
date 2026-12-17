@@ -15,14 +15,22 @@ public sealed class KeybindingPersistenceService : IKeybindingPersistenceService
     /// <summary>
     /// Shared process-wide instance targeting the default user keybindings file.
     /// </summary>
-    public static KeybindingPersistenceService Default { get; } = new();
+    public static KeybindingPersistenceService Default { get; } = new(isSingleton: true);
 
     private readonly string _filePath;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
+    private readonly bool _isSingleton;
     private int _disposed;
+    private int _activeOperations;
+    private int _semaphoreDisposed;
 
-    public KeybindingPersistenceService(string? customFilePath = null)
+    public KeybindingPersistenceService(string? customFilePath = null) : this(customFilePath, isSingleton: false)
     {
+    }
+
+    private KeybindingPersistenceService(string? customFilePath = null, bool isSingleton = false)
+    {
+        _isSingleton = isSingleton;
         if (!string.IsNullOrWhiteSpace(customFilePath))
         {
             _filePath = customFilePath;
@@ -38,11 +46,12 @@ public sealed class KeybindingPersistenceService : IKeybindingPersistenceService
     public async Task SaveConfigAsync(KeybindingsConfig config, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(config);
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+        BeginOperation();
+        var acquired = false;
         try
         {
+            await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
             var json = JsonSerializer.Serialize(config, MultiShellJsonSerializerContext.Default.KeybindingsConfig);
             await AtomicFileHelper.WriteAllTextAtomicAsync(_filePath, json, cancellationToken).ConfigureAwait(false);
         }
@@ -56,23 +65,24 @@ public sealed class KeybindingPersistenceService : IKeybindingPersistenceService
         }
         finally
         {
-            _semaphore.Release();
+            EndOperation(acquired);
         }
     }
 
     public async Task<KeybindingsConfig?> LoadConfigAsync(CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+        BeginOperation();
+        var acquired = false;
         try
         {
+            await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
             if (!File.Exists(_filePath))
             {
                 return null;
             }
 
-            var json = await File.ReadAllTextAsync(_filePath, cancellationToken).ConfigureAwait(false);
+            var json = await AtomicFileHelper.ReadAllTextSharedAsync(_filePath, cancellationToken).ConfigureAwait(false);
             if (string.IsNullOrWhiteSpace(json))
             {
                 return null;
@@ -91,17 +101,51 @@ public sealed class KeybindingPersistenceService : IKeybindingPersistenceService
         }
         finally
         {
+            EndOperation(acquired);
+        }
+    }
+
+    private void BeginOperation()
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        Interlocked.Increment(ref _activeOperations);
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            EndOperation(acquired: false);
+            throw new ObjectDisposedException(nameof(KeybindingPersistenceService));
+        }
+    }
+
+    private void EndOperation(bool acquired)
+    {
+        if (acquired)
+        {
             _semaphore.Release();
+        }
+        if (Interlocked.Decrement(ref _activeOperations) == 0 && Volatile.Read(ref _disposed) != 0)
+        {
+            TryDisposeSemaphore();
+        }
+    }
+
+    private void TryDisposeSemaphore()
+    {
+        if (Interlocked.Exchange(ref _semaphoreDisposed, 1) == 0)
+        {
+            _semaphore.Dispose();
         }
     }
 
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        if (_isSingleton || Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _semaphore.Dispose();
+        if (Volatile.Read(ref _activeOperations) == 0)
+        {
+            TryDisposeSemaphore();
+        }
     }
 }

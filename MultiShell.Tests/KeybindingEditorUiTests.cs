@@ -574,4 +574,51 @@ public class KeybindingEditorUiTests
             if (File.Exists(profPath)) File.Delete(profPath);
         }
     }
+
+    [Fact]
+    public async Task KeybindingEditor_SwitchingScopeClearsPendingConflict_AndLanguageChangeRefreshesBadges()
+    {
+        var kbPath = Path.Combine(Path.GetTempPath(), $"multishell_scope_clear_kb_{Guid.NewGuid():N}.json");
+        var profPath = Path.Combine(Path.GetTempPath(), $"multishell_scope_clear_prof_{Guid.NewGuid():N}.json");
+        try
+        {
+            using var kbPersistence = new KeybindingPersistenceService(kbPath);
+            using var profileService = new TerminalProfileService(profPath);
+            var keybindingService = new KeybindingService();
+            var loc = new LocalizationService("en");
+
+            using var vm = new MainViewModel(
+                new StubProcessService(),
+                new StubWorkspacePersistenceService(),
+                new ThemeService(),
+                loc,
+                new FontSizeService(),
+                terminalProfileService: profileService,
+                keybindingService: keybindingService,
+                keybindingPersistenceService: kbPersistence);
+
+            vm.OpenKeybindingsModal();
+            var actionsRow = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.DrawerActions);
+            await vm.SetActionPassthroughAsync(actionsRow);
+            Assert.Equal("Passthrough", vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.DrawerActions).EffectiveGestureText);
+
+            // Runtime language switch must update Passthrough badge & category options immediately
+            loc.SetLanguage("de", isUserSelection: true);
+            Assert.Equal("Durchgereicht", vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.DrawerActions).EffectiveGestureText);
+
+            // Triggering a conflict and switching scope must cancel stale pending conflict
+            var helpRow = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.WindowHelp);
+            vm.StartCaptureKeybinding(helpRow);
+            await vm.HandleCapturedKeyGestureAsync(new KeyGestureSpec("K", Ctrl: true, Shift: true));
+            Assert.True(vm.HasPendingKeybindingConflict);
+
+            vm.SelectShellTypesScope();
+            Assert.False(vm.HasPendingKeybindingConflict);
+        }
+        finally
+        {
+            if (File.Exists(kbPath)) File.Delete(kbPath);
+            if (File.Exists(profPath)) File.Delete(profPath);
+        }
+    }
 }

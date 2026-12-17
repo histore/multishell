@@ -528,4 +528,53 @@ public class WindowCoordinatorServiceTests
         Assert.Empty(vm.Tabs);
         Assert.Equal(0, windowOpenCount);
     }
+
+    private sealed class ThrowingAttachWindow : ICoordinatedWindow
+    {
+        public bool IsPrimary { get; set; }
+        public int WindowNumber { get; set; }
+        public int TabCount => 0;
+        public void DetachTab(ICoordinatedTab tab) { }
+        public void AttachTab(ICoordinatedTab tab, int? insertIndex = null) => throw new InvalidOperationException("Attach failed");
+        public ICoordinatedWindow CreateSatelliteWindow() => throw new NotSupportedException();
+        public void ArchiveTabsTo(ICoordinatedWindow targetWindow) { }
+        public void PushClosedTabState(TabState closedTabState) { }
+        public WindowWorkspaceState ExportWorkspaceState() => new(WindowNumber, [], 0);
+        public void TriggerSaveState() { }
+    }
+
+    [Fact]
+    public void TransferTab_WhenTargetAttachThrows_RollsBackToSourceWindow()
+    {
+        var coordinator = new WindowCoordinatorService();
+        using var primary = CreateTestViewModel(coordinator);
+        coordinator.RegisterWindow(primary, isPrimary: true);
+
+        using var secondary = primary.CreateSatelliteViewModel();
+        coordinator.RegisterWindow(secondary, isPrimary: false);
+        var tab = primary.Tabs[0];
+        primary.DetachTab(tab);
+        secondary.AttachTab(tab);
+
+        var failingTarget = new ThrowingAttachWindow();
+        Assert.Throws<InvalidOperationException>(() => coordinator.TransferTab(secondary, failingTarget, tab));
+
+        Assert.Single(secondary.Tabs);
+        Assert.Same(tab, secondary.Tabs[0]);
+    }
+
+    [Fact]
+    public void RegisterWindow_NewPrimary_DemotesPreviousPrimary()
+    {
+        var coordinator = new WindowCoordinatorService();
+        using var first = CreateTestViewModel(coordinator);
+        using var second = CreateTestViewModel(coordinator);
+
+        coordinator.RegisterWindow(first, isPrimary: true);
+        coordinator.RegisterWindow(second, isPrimary: true);
+
+        Assert.False(first.IsPrimary);
+        Assert.True(second.IsPrimary);
+        Assert.Same(second, coordinator.PrimaryWindow);
+    }
 }

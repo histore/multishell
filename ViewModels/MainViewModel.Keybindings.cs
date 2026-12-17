@@ -133,12 +133,36 @@ public partial class MainViewModel
     [ObservableProperty] private string _helpShortcutPaneNav = "Alt + ⬅ / ⬆ / ➔ / ⬇";
     [ObservableProperty] private string _helpShortcutPaneResize = "Ctrl + Alt + ⬅ / ⬆ / ➔ / ⬇";
 
-    partial void OnIsGlobalScopeSelectedChanged(bool value) => RefreshKeybindingEditorItems();
-    partial void OnIsScopePowerShellChanged(bool value) => RefreshKeybindingEditorItems();
-    partial void OnIsScopeNuShellChanged(bool value) => RefreshKeybindingEditorItems();
-    partial void OnIsScopeWSLChanged(bool value) => RefreshKeybindingEditorItems();
-    partial void OnIsScopeCMDChanged(bool value) => RefreshKeybindingEditorItems();
-    partial void OnOnlyWhenAlternateBufferChanged(bool value) => RefreshKeybindingEditorItems();
+    partial void OnIsGlobalScopeSelectedChanged(bool value)
+    {
+        CancelPendingConflict();
+        RefreshKeybindingEditorItems();
+    }
+    partial void OnIsScopePowerShellChanged(bool value)
+    {
+        CancelPendingConflict();
+        RefreshKeybindingEditorItems();
+    }
+    partial void OnIsScopeNuShellChanged(bool value)
+    {
+        CancelPendingConflict();
+        RefreshKeybindingEditorItems();
+    }
+    partial void OnIsScopeWSLChanged(bool value)
+    {
+        CancelPendingConflict();
+        RefreshKeybindingEditorItems();
+    }
+    partial void OnIsScopeCMDChanged(bool value)
+    {
+        CancelPendingConflict();
+        RefreshKeybindingEditorItems();
+    }
+    partial void OnOnlyWhenAlternateBufferChanged(bool value)
+    {
+        CancelPendingConflict();
+        RefreshKeybindingEditorItems();
+    }
     partial void OnKeybindingSearchQueryChanged(string value) => RefreshKeybindingEditorItems();
     partial void OnSelectedKeybindingCategoryIndexChanged(int value) => RefreshKeybindingEditorItems();
     partial void OnShowOnlyModifiedKeybindingsChanged(bool value) => RefreshKeybindingEditorItems();
@@ -276,6 +300,7 @@ public partial class MainViewModel
     [RelayCommand]
     public void SelectGlobalScope()
     {
+        CancelPendingConflict();
         IsGlobalScopeSelected = true;
         ScopeSelectionError = string.Empty;
     }
@@ -283,6 +308,7 @@ public partial class MainViewModel
     [RelayCommand]
     public void SelectShellTypesScope()
     {
+        CancelPendingConflict();
         IsGlobalScopeSelected = false;
         if (GetSelectedTargetShellTypes() is not { Count: > 0 })
         {
@@ -641,10 +667,28 @@ public partial class MainViewModel
 
     private async Task CommitOverridesAsync(List<KeybindingOverride> overrides, CancellationToken cancellationToken)
     {
+        var previousConfig = new KeybindingsConfig(1, _keybindingService.GetOverrides().ToList());
         var config = new KeybindingsConfig(1, overrides);
+        bool wasModalOpen = IsKeybindingsModalOpen;
         _keybindingService.ApplyConfig(config);
-        await _keybindingPersistenceService.SaveConfigAsync(config, cancellationToken);
-        RefreshKeybindingEditorItems();
+        if (!wasModalOpen)
+        {
+            RefreshKeybindingEditorItems();
+        }
+
+        try
+        {
+            await _keybindingPersistenceService.SaveConfigAsync(config, cancellationToken);
+        }
+        catch
+        {
+            _keybindingService.ApplyConfig(previousConfig);
+            if (!IsKeybindingsModalOpen)
+            {
+                RefreshKeybindingEditorItems();
+            }
+            throw;
+        }
     }
 
     public void RefreshKeybindingEditorItems()

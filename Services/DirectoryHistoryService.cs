@@ -20,25 +20,13 @@ public class DirectoryHistoryService : IDirectoryHistoryService
 
     private readonly Lock _lock = new();
     private readonly List<string> _directories = [];
-    private readonly Dictionary<string, DateTime> _directoryTimestamps = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DateTime> _directoryTimestamps = new(PathNormalizer.PathComparer);
     private DateTime _lastRecordedTimestamp = DateTime.MinValue;
 
     /// <inheritdoc />
     public event Action? HistoryChanged;
 
-    /// <summary>
-    /// Generates a strictly monotonic UTC timestamp to ensure sequential order is preserved.
-    /// </summary>
-    private DateTime GetMonotonicTimestamp()
-    {
-        var now = DateTime.UtcNow;
-        if (now <= _lastRecordedTimestamp)
-        {
-            now = _lastRecordedTimestamp.AddTicks(1);
-        }
-        _lastRecordedTimestamp = now;
-        return now;
-    }
+    private DateTime GetMonotonicTimestamp() => PathNormalizer.NextMonotonicTimestamp(ref _lastRecordedTimestamp);
 
     /// <summary>
     /// Normalizes a directory path for consistent comparison and display.
@@ -82,7 +70,7 @@ public class DirectoryHistoryService : IDirectoryHistoryService
         lock (_lock)
         {
             // Remove existing occurrence to ensure MRU ordering (newest at the end, no duplicates)
-            var existingIndex = _directories.FindIndex(d => string.Equals(d, normalized, StringComparison.OrdinalIgnoreCase));
+            var existingIndex = _directories.FindIndex(d => PathNormalizer.PathsEqual(d, normalized));
             if (existingIndex >= 0)
             {
                 _directories.RemoveAt(existingIndex);
@@ -112,15 +100,31 @@ public class DirectoryHistoryService : IDirectoryHistoryService
     /// <inheritdoc />
     public void PruneNonExistentDirectories()
     {
+        List<string> snapshot;
+        lock (_lock)
+        {
+            snapshot = [.. _directories];
+        }
+
+        // Perform filesystem Directory.Exists checks outside the lock
+        var missingSet = new HashSet<string>(
+            snapshot.Where(d => string.IsNullOrWhiteSpace(d) || !DirectoryExistsOrNonWindows(d)),
+            PathNormalizer.PathComparer);
+
+        if (missingSet.Count == 0)
+        {
+            return;
+        }
+
         bool changed = false;
         lock (_lock)
         {
             var countBefore = _directories.Count;
-            _directories.RemoveAll(d => string.IsNullOrWhiteSpace(d) || !DirectoryExistsOrNonWindows(d));
+            _directories.RemoveAll(d => string.IsNullOrWhiteSpace(d) || missingSet.Contains(d));
             changed = _directories.Count != countBefore;
             if (changed)
             {
-                var activeSet = new HashSet<string>(_directories, StringComparer.OrdinalIgnoreCase);
+                var activeSet = new HashSet<string>(_directories, PathNormalizer.PathComparer);
                 var keysToRemove = _directoryTimestamps.Keys.Where(k => !activeSet.Contains(k)).ToList();
                 foreach (var k in keysToRemove)
                 {
@@ -157,7 +161,7 @@ public class DirectoryHistoryService : IDirectoryHistoryService
                 var normalized = NormalizePath(dir);
                 if (string.IsNullOrEmpty(normalized)) continue;
 
-                var existingIndex = _directories.FindIndex(d => string.Equals(d, normalized, StringComparison.OrdinalIgnoreCase));
+                var existingIndex = _directories.FindIndex(d => PathNormalizer.PathsEqual(d, normalized));
                 if (existingIndex >= 0)
                 {
                     _directories.RemoveAt(existingIndex);
@@ -198,8 +202,8 @@ public class DirectoryHistoryService : IDirectoryHistoryService
         {
             var countBefore = _directories.Count;
             _directories.RemoveAll(d =>
-                string.Equals(d, normalized, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(d, rawTrimmed, StringComparison.OrdinalIgnoreCase));
+                PathNormalizer.PathsEqual(d, normalized) ||
+                PathNormalizer.PathsEqual(d, rawTrimmed));
             changed = _directories.Count != countBefore;
 
             if (changed)

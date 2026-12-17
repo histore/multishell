@@ -25,40 +25,62 @@ public partial class HistoryDrawerView
 
         if (props.IsLeftButtonPressed)
         {
-            e.Handled = true;
             if (sender == CommandHistoryListBox)
             {
                 var clickedItem = GetHistoryItemFromPointerSource(e.Source as Visual);
-                if (!string.IsNullOrWhiteSpace(clickedItem)) PasteSelectedCommand(clickedItem);
+                if (!string.IsNullOrWhiteSpace(clickedItem))
+                {
+                    e.Handled = true;
+                    PasteSelectedCommand(clickedItem);
+                }
             }
             else if (sender == DirectoryHistoryListBox)
             {
                 var clickedItem = GetHistoryItemFromPointerSource(e.Source as Visual);
-                if (!string.IsNullOrWhiteSpace(clickedItem)) PasteSelectedDirectory(clickedItem);
+                if (!string.IsNullOrWhiteSpace(clickedItem))
+                {
+                    e.Handled = true;
+                    PasteSelectedDirectory(clickedItem);
+                }
             }
             else if (sender == GlobalHistoryListBox)
             {
                 var clickedItem = GetGlobalHistoryItemFromPointerSource(e.Source as Visual);
-                if (clickedItem != null) PasteSelectedGlobalItem(clickedItem);
+                if (clickedItem != null)
+                {
+                    e.Handled = true;
+                    PasteSelectedGlobalItem(clickedItem);
+                }
             }
         }
         else if (props.IsRightButtonPressed)
         {
-            e.Handled = true;
             if (sender == CommandHistoryListBox)
             {
                 var clickedItem = GetHistoryItemFromPointerSource(e.Source as Visual);
-                if (!string.IsNullOrWhiteSpace(clickedItem)) ExecuteSelectedCommand(clickedItem);
+                if (!string.IsNullOrWhiteSpace(clickedItem))
+                {
+                    e.Handled = true;
+                    ExecuteSelectedCommand(clickedItem);
+                }
             }
             else if (sender == DirectoryHistoryListBox)
             {
                 var clickedItem = GetHistoryItemFromPointerSource(e.Source as Visual);
-                if (!string.IsNullOrWhiteSpace(clickedItem)) ExecuteSelectedDirectory(clickedItem);
+                if (!string.IsNullOrWhiteSpace(clickedItem))
+                {
+                    e.Handled = true;
+                    ExecuteSelectedDirectory(clickedItem);
+                }
             }
             else if (sender == GlobalHistoryListBox)
             {
                 var clickedItem = GetGlobalHistoryItemFromPointerSource(e.Source as Visual);
-                if (clickedItem != null) ExecuteSelectedGlobalItem(clickedItem);
+                if (clickedItem != null)
+                {
+                    e.Handled = true;
+                    ExecuteSelectedGlobalItem(clickedItem);
+                }
             }
         }
     }

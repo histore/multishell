@@ -139,22 +139,25 @@ public sealed class KeybindingService : IKeybindingService
             }
 
             var resolved = ResolveEffectiveGesturesInternal(def, snapshot, context);
-            if (!resolved.Gestures.Contains(normalizedGesture))
+            foreach (var entry in resolved.Entries)
             {
-                continue;
-            }
+                if (!entry.Gesture.Equals(normalizedGesture))
+                {
+                    continue;
+                }
 
-            switch (resolved.SourceTier)
-            {
-                case ResolutionTier.ShellOverride when shellOverrideMatch == null:
-                    shellOverrideMatch = def.ActionId;
-                    break;
-                case ResolutionTier.GlobalOverride when globalOverrideMatch == null:
-                    globalOverrideMatch = def.ActionId;
-                    break;
-                case ResolutionTier.BuiltInDefault when defaultMatch == null:
-                    defaultMatch = def.ActionId;
-                    break;
+                switch (entry.Tier)
+                {
+                    case ResolutionTier.ShellOverride when shellOverrideMatch == null:
+                        shellOverrideMatch = def.ActionId;
+                        break;
+                    case ResolutionTier.GlobalOverride when globalOverrideMatch == null:
+                        globalOverrideMatch = def.ActionId;
+                        break;
+                    case ResolutionTier.BuiltInDefault when defaultMatch == null:
+                        defaultMatch = def.ActionId;
+                        break;
+                }
             }
         }
 
@@ -313,17 +316,17 @@ public sealed class KeybindingService : IKeybindingService
         foreach (var def in s_catalog)
         {
             var resolved = ResolveEffectiveGesturesInternal(def, overrides, context);
-            foreach (var gesture in resolved.Gestures)
+            foreach (var entry in resolved.Entries)
             {
-                if (!map.TryGetValue(gesture, out var list))
+                if (!map.TryGetValue(entry.Gesture, out var list))
                 {
                     list = [];
-                    map[gesture] = list;
+                    map[entry.Gesture] = list;
                 }
 
                 if (!list.Any(e => string.Equals(e.ActionId, def.ActionId, StringComparison.OrdinalIgnoreCase)))
                 {
-                    list.Add((def.ActionId, resolved.SourceTier));
+                    list.Add((def.ActionId, entry.Tier));
                 }
             }
         }
@@ -372,9 +375,23 @@ public sealed class KeybindingService : IKeybindingService
 
     private static bool IsTerminalShadowingGesture(KeyGestureSpec gesture)
     {
-        if (!gesture.Ctrl && !gesture.Shift && !gesture.Alt)
+        if (!gesture.Ctrl && !gesture.Alt)
         {
-            return true;
+            if (!gesture.Shift)
+            {
+                return true;
+            }
+
+            var normalized = KeyGestureSpec.NormalizeKeyName(gesture.Key);
+            bool isAllowedShiftTerminalGesture =
+                string.Equals(normalized, "Insert", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(normalized, "PageUp", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(normalized, "PageDown", StringComparison.OrdinalIgnoreCase) ||
+                IsFunctionKeyName(normalized);
+            if (!isAllowedShiftTerminalGesture)
+            {
+                return true;
+            }
         }
 
         return IsFunctionKeyName(gesture.Key) && !(gesture.Ctrl && gesture.Shift);
@@ -396,23 +413,30 @@ public sealed class KeybindingService : IKeybindingService
         ShellOverride
     }
 
+    private readonly record struct ResolvedGestureEntry(
+        KeyGestureSpec Gesture,
+        ResolutionTier Tier);
+
     private readonly record struct ResolvedActionGestures(
-        List<KeyGestureSpec> Gestures,
-        ResolutionTier SourceTier,
-        bool WasPassthroughApplied);
+        List<ResolvedGestureEntry> Entries,
+        bool WasPassthroughApplied)
+    {
+        public IReadOnlyList<KeyGestureSpec> Gestures => Entries.Select(e => e.Gesture).ToList();
+    }
 
     private static ResolvedActionGestures ResolveEffectiveGesturesInternal(
         KeybindingActionDefinition def,
         List<KeybindingOverride> overrides,
         KeybindingContext context)
     {
-        var gestures = new List<KeyGestureSpec>(def.DefaultGestures);
-        var tier = ResolutionTier.BuiltInDefault;
+        var entries = def.DefaultGestures
+            .Select(g => new ResolvedGestureEntry(g, ResolutionTier.BuiltInDefault))
+            .ToList();
         var passthroughApplied = false;
 
         if (overrides.Count == 0)
         {
-            return new ResolvedActionGestures(gestures, tier, passthroughApplied);
+            return new ResolvedActionGestures(entries, passthroughApplied);
         }
 
         // 1. Apply global overrides first (ShellTypes == null or empty)
@@ -422,11 +446,7 @@ public sealed class KeybindingService : IKeybindingService
             if (ov.ShellTypes is { Count: > 0 }) continue;
             if (ov.OnlyWhenAlternateBuffer && !context.IsAlternateBufferActive) continue;
 
-            ApplyOverrideToGestureList(ov, gestures, ref passthroughApplied);
-            if (ov.Behavior == KeybindingBehavior.Bind)
-            {
-                tier = ResolutionTier.GlobalOverride;
-            }
+            ApplyOverrideToGestureList(ov, entries, ResolutionTier.GlobalOverride, ref passthroughApplied);
         }
 
         // 2. Apply shell-type-specific overrides when a matching pane is focused
@@ -439,20 +459,17 @@ public sealed class KeybindingService : IKeybindingService
                 if (ov.ShellTypes is not { Count: > 0 } || !ov.ShellTypes.Contains(activeShell)) continue;
                 if (ov.OnlyWhenAlternateBuffer && !context.IsAlternateBufferActive) continue;
 
-                ApplyOverrideToGestureList(ov, gestures, ref passthroughApplied);
-                if (ov.Behavior == KeybindingBehavior.Bind)
-                {
-                    tier = ResolutionTier.ShellOverride;
-                }
+                ApplyOverrideToGestureList(ov, entries, ResolutionTier.ShellOverride, ref passthroughApplied);
             }
         }
 
-        return new ResolvedActionGestures(gestures, tier, passthroughApplied);
+        return new ResolvedActionGestures(entries, passthroughApplied);
     }
 
     private static void ApplyOverrideToGestureList(
         KeybindingOverride ov,
-        List<KeyGestureSpec> gestures,
+        List<ResolvedGestureEntry> entries,
+        ResolutionTier overrideTier,
         ref bool passthroughApplied)
     {
         if (ov.Behavior == KeybindingBehavior.Passthrough)
@@ -460,11 +477,11 @@ public sealed class KeybindingService : IKeybindingService
             passthroughApplied = true;
             if (ov.TargetGesture != null)
             {
-                gestures.RemoveAll(g => g.Equals(ov.TargetGesture));
+                entries.RemoveAll(e => e.Gesture.Equals(ov.TargetGesture));
             }
             else
             {
-                gestures.Clear();
+                entries.Clear();
             }
             return;
         }
@@ -472,18 +489,18 @@ public sealed class KeybindingService : IKeybindingService
         var replacements = ov.Gestures ?? [];
         if (ov.TargetGesture != null)
         {
-            gestures.RemoveAll(g => g.Equals(ov.TargetGesture));
+            entries.RemoveAll(e => e.Gesture.Equals(ov.TargetGesture));
         }
         else
         {
-            gestures.Clear();
+            entries.Clear();
         }
 
         foreach (var replacement in replacements)
         {
-            if (!gestures.Contains(replacement))
+            if (!entries.Any(e => e.Gesture.Equals(replacement)))
             {
-                gestures.Add(replacement);
+                entries.Add(new ResolvedGestureEntry(replacement, overrideTier));
             }
         }
     }

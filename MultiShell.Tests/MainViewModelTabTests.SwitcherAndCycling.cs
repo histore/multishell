@@ -479,5 +479,26 @@ public partial class MainViewModelTabTests
         Assert.NotNull(tab1.TabColorBrush);
         Assert.NotNull(tab1.ExecutionStatusForeground);
     }
+
+    [Fact]
+    public async Task CloseTabFromSwitcher_WhenSelectedIndexIsResetToNegativeOne_ClampsToZero()
+    {
+        var processService = new FakePowerShellProcessService();
+        var persistenceService = new FakeTabStatePersistenceService();
+        using var mainVm = new MainViewModel(processService, persistenceService, new ThemeService(), new LocalizationService("en"), new FontSizeService());
+        await mainVm.InitializeWorkspaceAsync();
+
+        mainVm.AddNewTab();
+        mainVm.AddNewTab();
+        mainVm.ShowTabSwitcher(forward: true, isKeyboardTriggered: false);
+        // Simulate TwoWay ListBox resetting SelectedIndex to -1 upon item removal
+        mainVm.TabSwitcherSelectedIndex = -1;
+
+        mainVm.CloseTabFromSwitcher(mainVm.Tabs[2]);
+
+        Assert.True(mainVm.IsTabSwitcherOpen);
+        Assert.Equal(0, mainVm.TabSwitcherSelectedIndex);
+        Assert.StartsWith("1 ", mainVm.TabSwitcherCountText, StringComparison.Ordinal);
+    }
 }
 

@@ -226,6 +226,50 @@ public class HistoryDrawerUiHeadlessTests
     }
 
     [Fact]
+    public async Task HistoryDrawerView_PointerPressedOnNonItemVisual_DoesNotSwallowScrollBarInput()
+    {
+        await HeadlessTestSession.DispatchAsync(async () =>
+        {
+            var processService = new MockShellProcessService();
+            var persistenceService = new MockTabStatePersistenceService();
+            using var mainVm = new MainViewModel(
+                processService,
+                persistenceService,
+                new ThemeService(),
+                new LocalizationService(),
+                new FontSizeService());
+            await mainVm.InitializeWorkspaceAsync();
+
+            var view = new HistoryDrawerView { DataContext = mainVm };
+            var listBox = view.FindControl<Avalonia.Controls.ListBox>("CommandHistoryListBox")!;
+            var handler = typeof(HistoryDrawerView).GetMethod(
+                "OnHistoryListBoxPointerPressed",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+
+            var scrollBarVisual = new Avalonia.Controls.Primitives.ScrollBar();
+            var pointer = new Avalonia.Input.Pointer(1, Avalonia.Input.PointerType.Mouse, true);
+            var point = new Avalonia.Input.PointerPoint(
+                pointer,
+                new Avalonia.Point(5, 5),
+                new Avalonia.Input.PointerPointProperties(Avalonia.Input.RawInputModifiers.LeftMouseButton, Avalonia.Input.PointerUpdateKind.LeftButtonPressed));
+            var args = new Avalonia.Input.PointerPressedEventArgs(
+                listBox,
+                pointer,
+                listBox,
+                new Avalonia.Point(5, 5),
+                0,
+                point.Properties,
+                Avalonia.Input.KeyModifiers.None)
+            {
+                Source = scrollBarVisual
+            };
+
+            handler.Invoke(view, new object[] { listBox, args });
+            Assert.False(args.Handled);
+        });
+    }
+
+    [Fact]
     public async Task HistoryDrawerView_WhenSwitchingToGlobalTab_PrunesNonExistentDirectories()
     {
         await HeadlessTestSession.DispatchAsync(async () =>

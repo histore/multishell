@@ -60,7 +60,7 @@ public sealed partial class ShellSession
 
         [LibraryImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        public static partial bool SetHandleInformation(IntPtr hObject, int dwMask, int dwFlags);
+        public static partial bool GetExitCodeProcess(SafeFileHandle hProcess, out int lpExitCode);
 
         public static bool CreatePipePair(out SafeFileHandle readPipe, out SafeFileHandle writePipe)
         {
@@ -73,11 +73,6 @@ public sealed partial class ShellSession
             readPipe = new SafeFileHandle(IntPtr.Zero, true);
             writePipe = new SafeFileHandle(IntPtr.Zero, true);
             return false;
-        }
-
-        public static void ClearHandleInheritance(SafeFileHandle handle)
-        {
-            SetHandleInformation(handle.DangerousGetHandle(), 1, 0);
         }
     }
 

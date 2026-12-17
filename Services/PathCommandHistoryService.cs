@@ -16,7 +16,7 @@ public class PathCommandHistoryService : IPathCommandHistoryService
     public const int MaxHistoryPerPath = 100;
 
     private readonly Lock _lock = new();
-    private readonly Dictionary<string, List<string>> _pathHistories = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, List<string>> _pathHistories = new(PathNormalizer.PathComparer);
     private readonly List<string> _globalCommands = new();
     private readonly Dictionary<string, DateTime> _commandTimestamps = new(StringComparer.Ordinal);
     private DateTime _lastRecordedTimestamp = DateTime.MinValue;
@@ -24,19 +24,7 @@ public class PathCommandHistoryService : IPathCommandHistoryService
     /// <inheritdoc />
     public event Action<string>? HistoryChangedForPath;
 
-    /// <summary>
-    /// Generates a strictly monotonic UTC timestamp to ensure sequential order is preserved.
-    /// </summary>
-    private DateTime GetMonotonicTimestamp()
-    {
-        var now = DateTime.UtcNow;
-        if (now <= _lastRecordedTimestamp)
-        {
-            now = _lastRecordedTimestamp.AddTicks(1);
-        }
-        _lastRecordedTimestamp = now;
-        return now;
-    }
+    private DateTime GetMonotonicTimestamp() => PathNormalizer.NextMonotonicTimestamp(ref _lastRecordedTimestamp);
 
     /// <summary>
     /// Normalizes a directory path for consistent lookups across shells and platforms.
@@ -188,12 +176,24 @@ public class PathCommandHistoryService : IPathCommandHistoryService
     /// <inheritdoc />
     public void PruneNonExistentPaths()
     {
+        List<string> candidateKeys;
         lock (_lock)
         {
-            var keysToRemove = _pathHistories.Keys
-                .Where(p => string.IsNullOrWhiteSpace(p) || !DirectoryHistoryService.DirectoryExistsOrNonWindows(p))
-                .ToList();
+            candidateKeys = _pathHistories.Keys.ToList();
+        }
 
+        // Perform filesystem Directory.Exists checks outside the lock to prevent stalling on slow/disconnected drives
+        var keysToRemove = candidateKeys
+            .Where(p => string.IsNullOrWhiteSpace(p) || !DirectoryHistoryService.DirectoryExistsOrNonWindows(p))
+            .ToList();
+
+        if (keysToRemove.Count == 0)
+        {
+            return;
+        }
+
+        lock (_lock)
+        {
             foreach (var key in keysToRemove)
             {
                 _pathHistories.Remove(key);
@@ -300,7 +300,7 @@ public class PathCommandHistoryService : IPathCommandHistoryService
     {
         lock (_lock)
         {
-            var export = new Dictionary<string, List<string>>(_pathHistories.Count, StringComparer.OrdinalIgnoreCase);
+            var export = new Dictionary<string, List<string>>(_pathHistories.Count, PathNormalizer.PathComparer);
             foreach (var (key, list) in _pathHistories)
             {
                 export[key] = new List<string>(list);

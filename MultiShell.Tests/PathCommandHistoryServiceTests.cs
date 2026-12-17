@@ -389,4 +389,15 @@ public class PathCommandHistoryServiceTests : IDisposable
         Assert.Contains("cli login --password ******", history);
         Assert.DoesNotContain(history, h => h.Contains("my secret") || h.Contains("******'") || h.Contains("tok 123") || h.Contains("pass@"));
     }
+
+    [Fact]
+    public void RecordCommand_PreservesDistinctCaseForPosixPaths()
+    {
+        var service = new PathCommandHistoryService();
+        service.RecordCommand("/home/user/Build", "cargo build");
+        service.RecordCommand("/home/user/build", "make all");
+
+        Assert.Equal(["cargo build"], service.GetHistory("/home/user/Build"));
+        Assert.Equal(["make all"], service.GetHistory("/home/user/build"));
+    }
 }

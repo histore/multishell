@@ -561,4 +561,63 @@ public class SplitPaneTreeTests
         Assert.Equal(@"C:\Windows\System32\wsl.exe", capturedExe);
         Assert.Equal("-d Ubuntu", capturedArgs);
     }
+
+    [Fact]
+    public void ResizeActivePane_WalksUpAncestorsForNestedPerpendicularSplit()
+    {
+        var session = new TestSession();
+        using var tab = new TerminalTabViewModel(session);
+        tab.SessionFactory = (_, _) => new TestSession();
+
+        var p1 = tab.ActivePane;
+        var p2 = tab.SplitPane(p1, PaneSplitDirection.Vertical);
+        var p3 = tab.SplitPane(p2, PaneSplitDirection.Horizontal);
+        var outerVertical = Assert.IsType<SplitPaneNodeViewModel>(tab.RootPaneNode);
+        Assert.Equal(0.5, outerVertical.SplitRatio);
+
+        // Focus P2 (inside nested Horizontal(P2, P3)) and resize Left -> must adjust outerVertical
+        tab.SetActivePane(p2);
+        tab.ResizeActivePane(PaneNavigationDirection.Left, delta: 0.1);
+        Assert.Equal(0.4, outerVertical.SplitRatio, 2);
+    }
+
+    [Fact]
+    public void FocusNextPane_FollowsVisualTreeOrderAfterSplittingEarlierPane()
+    {
+        var session = new TestSession();
+        using var tab = new TerminalTabViewModel(session);
+        tab.SessionFactory = (_, _) => new TestSession();
+
+        var p1 = tab.ActivePane;
+        var p2 = tab.SplitPane(p1, PaneSplitDirection.Vertical);
+        var p3 = tab.SplitPane(p1, PaneSplitDirection.Horizontal);
+        // Visual leaves order: [p1, p3, p2]
+        tab.SetActivePane(p1);
+
+        tab.FocusNextPane();
+        Assert.Same(p3, tab.ActivePane);
+
+        tab.FocusNextPane();
+        Assert.Same(p2, tab.ActivePane);
+    }
+
+    [Fact]
+    public void InitialPane_PulsesOutputActivityEvenWhenBackgroundPane_AndClosesCleanly()
+    {
+        var session1 = new TestSession();
+        var session2 = new TestSession();
+        using var tab = new TerminalTabViewModel(session1);
+        tab.SessionFactory = (_, _) => session2;
+
+        var initialPane = tab.ActivePane;
+        var pane2 = tab.SplitPane(initialPane, PaneSplitDirection.Vertical);
+        Assert.Same(pane2, tab.ActivePane);
+
+        session1.SimulateDataReceived("output"u8.ToArray());
+        Assert.True(initialPane.PaneIsOutputActive);
+
+        tab.ClosePane(initialPane);
+        Assert.Single(tab.Panes);
+        Assert.Same(pane2, tab.ActivePane);
+    }
 }

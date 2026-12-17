@@ -114,4 +114,35 @@ public class AnsiStreamProcessorTests
         int index = AnsiStreamProcessor.FindIncompleteEscapeSequenceIndex(text);
         Assert.Equal(-1, index);
     }
+
+    [Fact]
+    public void ProcessChunk_With8BitC1TerminatorAndSplitC1Osc_HandlesCleanly()
+    {
+        var processor = new AnsiStreamProcessor();
+
+        // 8-bit C1 ST (\u009c) must terminate OSC without trapping subsequent prompt text
+        var c1StResult = processor.ProcessChunk(Encoding.UTF8.GetBytes("\x1b]0;Title\u009cPrompt> "));
+        Assert.Equal("Prompt> ", c1StResult);
+
+        // 8-bit C1 OSC introducer (\u009d) split across chunks must buffer and strip cleanly
+        var split1 = processor.ProcessChunk(Encoding.UTF8.GetBytes("Before\u009d133;A"));
+        var split2 = processor.ProcessChunk(Encoding.UTF8.GetBytes("\u0007After"));
+        Assert.Equal("Before", split1);
+        Assert.Equal("After", split2);
+    }
+
+    [Fact]
+    public void ProcessChunk_OverflowRecovery_PreservesValidPrefixAndDispatchesOscColorQuery()
+    {
+        var processor = new AnsiStreamProcessor();
+        var responses = new List<string>();
+        var largePrefix = new string('A', 16_500);
+        var payload = $"{largePrefix}\x1b]11;?\x07\x1b]999;unterminated";
+
+        var result = processor.ProcessChunk(Encoding.UTF8.GetBytes(payload), r => responses.Add(r), isDarkTheme: true);
+
+        Assert.Equal(largePrefix, result);
+        Assert.Single(responses);
+        Assert.Contains("rgb:0e0e/0f0f/1515", responses[0]);
+    }
 }

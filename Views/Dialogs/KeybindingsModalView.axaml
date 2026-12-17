@@ -48,10 +48,10 @@
                         <!-- Multi-Select ShellType Chips (when Specific Terminal Types selected) -->
                         <StackPanel IsVisible="{Binding IsShellTypeScopeSelected}" Spacing="4">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <ToggleButton Content="PowerShell" IsChecked="{Binding IsScopePowerShell, Mode=TwoWay}" Padding="10,4" FontSize="11" CornerRadius="4" />
-                                <ToggleButton Content="NuShell" IsChecked="{Binding IsScopeNuShell, Mode=TwoWay}" Padding="10,4" FontSize="11" CornerRadius="4" />
-                                <ToggleButton Content="WSL" IsChecked="{Binding IsScopeWSL, Mode=TwoWay}" Padding="10,4" FontSize="11" CornerRadius="4" />
-                                <ToggleButton Content="CMD" IsChecked="{Binding IsScopeCMD, Mode=TwoWay}" Padding="10,4" FontSize="11" CornerRadius="4" />
+                                <ToggleButton Content="{Binding Loc[Shell_PowerShell]}" IsChecked="{Binding IsScopePowerShell, Mode=TwoWay}" Padding="10,4" FontSize="11" CornerRadius="4" />
+                                <ToggleButton Content="{Binding Loc[Shell_NuShell]}" IsChecked="{Binding IsScopeNuShell, Mode=TwoWay}" Padding="10,4" FontSize="11" CornerRadius="4" />
+                                <ToggleButton Content="{Binding Loc[Shell_WSL]}" IsChecked="{Binding IsScopeWSL, Mode=TwoWay}" Padding="10,4" FontSize="11" CornerRadius="4" />
+                                <ToggleButton Content="{Binding Loc[Shell_CMD]}" IsChecked="{Binding IsScopeCMD, Mode=TwoWay}" Padding="10,4" FontSize="11" CornerRadius="4" />
                             </StackPanel>
                             <TextBlock Text="{Binding ScopeSelectionError}"
                                        IsVisible="{Binding HasScopeSelectionError}"

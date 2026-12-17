@@ -20,6 +20,8 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
     private readonly Lock _profilesLock = new();
     private readonly ILocalizationService? _localizationService;
     private int _disposed;
+    private int _activeOperations;
+    private int _semaphoreDisposed;
 
     public event Action? ProfilesChanged;
 
@@ -78,7 +80,9 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
         {
             if (File.Exists(_filePath))
             {
-                var json = File.ReadAllText(_filePath);
+                using var stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream);
+                var json = reader.ReadToEnd();
                 if (TryApplyLoadedProfiles(json))
                 {
                     return;
@@ -101,7 +105,10 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
         var loaded = JsonSerializer.Deserialize(json, MultiShellJsonSerializerContext.Default.ListTerminalProfile);
         if (loaded == null || loaded.Count == 0) return false;
 
-        ReplaceProfiles(loaded.Select(NormalizeProfile));
+        var validProfiles = loaded.Where(p => p != null).Select(NormalizeProfile).ToList();
+        if (validProfiles.Count == 0) return false;
+
+        ReplaceProfiles(validProfiles);
         return true;
     }
 
@@ -132,72 +139,100 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
 
     public async Task AddProfileAsync(TerminalProfile profile, CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        ArgumentNullException.ThrowIfNull(profile);
+        BeginOperation();
+        var acquired = false;
         var normalized = NormalizeProfile(profile);
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
+            List<TerminalProfile> nextProfiles;
             lock (_profilesLock)
             {
-                _profiles.Add(normalized);
+                if (_profiles.Any(p => p.Id == normalized.Id))
+                {
+                    throw new InvalidOperationException($"A profile with ID '{normalized.Id}' already exists.");
+                }
+                nextProfiles = [.. _profiles, normalized];
             }
-            await SaveInternalAsync(cancellationToken).ConfigureAwait(false);
+            await SaveSnapshotAsync(nextProfiles, cancellationToken).ConfigureAwait(false);
+            ReplaceProfiles(nextProfiles);
         }
         finally
         {
-            _semaphore.Release();
+            EndOperation(acquired);
         }
         ProfilesChanged?.Invoke();
     }
 
     public async Task UpdateProfileAsync(TerminalProfile profile, CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        ArgumentNullException.ThrowIfNull(profile);
+        BeginOperation();
+        var acquired = false;
         var normalized = NormalizeProfile(profile);
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+        bool updated = false;
         try
         {
+            await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
+            List<TerminalProfile>? nextProfiles = null;
             lock (_profilesLock)
             {
                 var index = _profiles.FindIndex(p => p.Id == normalized.Id);
                 if (index >= 0)
                 {
-                    _profiles[index] = normalized;
+                    nextProfiles = _profiles.ToList();
+                    nextProfiles[index] = normalized;
+                    updated = true;
                 }
             }
-            await SaveInternalAsync(cancellationToken).ConfigureAwait(false);
+            if (updated && nextProfiles != null)
+            {
+                await SaveSnapshotAsync(nextProfiles, cancellationToken).ConfigureAwait(false);
+                ReplaceProfiles(nextProfiles);
+            }
         }
         finally
         {
-            _semaphore.Release();
+            EndOperation(acquired);
         }
-        ProfilesChanged?.Invoke();
+        if (updated)
+        {
+            ProfilesChanged?.Invoke();
+        }
     }
 
     public async Task<bool> DeleteProfileAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        BeginOperation();
+        var acquired = false;
         bool removed = false;
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
+            List<TerminalProfile>? nextProfiles = null;
             lock (_profilesLock)
             {
                 var index = _profiles.FindIndex(p => p.Id == id);
                 if (index >= 0)
                 {
-                    _profiles.RemoveAt(index);
+                    nextProfiles = _profiles.ToList();
+                    nextProfiles.RemoveAt(index);
                     removed = true;
                 }
             }
-            if (removed)
+            if (removed && nextProfiles != null)
             {
-                await SaveInternalAsync(cancellationToken).ConfigureAwait(false);
+                await SaveSnapshotAsync(nextProfiles, cancellationToken).ConfigureAwait(false);
+                ReplaceProfiles(nextProfiles);
             }
         }
         finally
         {
-            _semaphore.Release();
+            EndOperation(acquired);
         }
         if (removed)
         {
@@ -208,33 +243,38 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
 
     public async Task ResetToDefaultsAsync(CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+        BeginOperation();
+        var acquired = false;
         try
         {
-            ReplaceProfiles(CreateDefaultProfiles());
-            await SaveInternalAsync(cancellationToken).ConfigureAwait(false);
+            await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
+            var defaults = CreateDefaultProfiles();
+            await SaveSnapshotAsync(defaults, cancellationToken).ConfigureAwait(false);
+            ReplaceProfiles(defaults);
         }
         finally
         {
-            _semaphore.Release();
+            EndOperation(acquired);
         }
         ProfilesChanged?.Invoke();
     }
 
     public async Task LoadProfilesAsync(CancellationToken cancellationToken = default)
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        BeginOperation();
+        var acquired = false;
         bool loaded = false;
-        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
             if (!File.Exists(_filePath))
             {
                 return;
             }
 
-            var json = await File.ReadAllTextAsync(_filePath, cancellationToken).ConfigureAwait(false);
+            var json = await AtomicFileHelper.ReadAllTextSharedAsync(_filePath, cancellationToken).ConfigureAwait(false);
             loaded = TryApplyLoadedProfiles(json);
         }
         catch (OperationCanceledException)
@@ -248,7 +288,7 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
         }
         finally
         {
-            _semaphore.Release();
+            EndOperation(acquired);
         }
 
         if (loaded)
@@ -346,17 +386,11 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
             IsBuiltIn: true));
     }
 
-    private async Task SaveInternalAsync(CancellationToken cancellationToken = default)
+    private async Task SaveSnapshotAsync(List<TerminalProfile> profilesSnapshot, CancellationToken cancellationToken = default)
     {
         try
         {
-            List<TerminalProfile> copy;
-            lock (_profilesLock)
-            {
-                copy = _profiles.ToList();
-            }
-
-            var json = JsonSerializer.Serialize(copy, MultiShellJsonSerializerContext.Default.ListTerminalProfile);
+            var json = JsonSerializer.Serialize(profilesSnapshot, MultiShellJsonSerializerContext.Default.ListTerminalProfile);
             await AtomicFileHelper.WriteAllTextAtomicAsync(_filePath, json, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -369,8 +403,39 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
         }
     }
 
+    private void BeginOperation()
+    {
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        Interlocked.Increment(ref _activeOperations);
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            EndOperation(acquired: false);
+            throw new ObjectDisposedException(nameof(TerminalProfileService));
+        }
+    }
+
+    private void EndOperation(bool acquired)
+    {
+        if (acquired)
+        {
+            _semaphore.Release();
+        }
+        if (Interlocked.Decrement(ref _activeOperations) == 0 && Volatile.Read(ref _disposed) != 0)
+        {
+            TryDisposeSemaphore();
+        }
+    }
+
+    private void TryDisposeSemaphore()
+    {
+        if (Interlocked.Exchange(ref _semaphoreDisposed, 1) == 0)
+        {
+            _semaphore.Dispose();
+        }
+    }
+
     /// <summary>
-    /// Releases event subscriptions and internal synchronization primitives.
+    /// Releases event subscriptions and internal synchronization primitives once all in-flight operations finish.
     /// </summary>
     public void Dispose()
     {
@@ -384,6 +449,9 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
             _localizationService.LanguageChanged -= OnLanguageChanged;
         }
 
-        _semaphore.Dispose();
+        if (Volatile.Read(ref _activeOperations) == 0)
+        {
+            TryDisposeSemaphore();
+        }
     }
 }

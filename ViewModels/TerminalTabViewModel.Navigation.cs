@@ -56,11 +56,13 @@ public partial class TerminalTabViewModel
     /// </summary>
     public void ClearBuffer()
     {
+        if (_isDisposed) return;
         // ANSI sequence: \x1b[2J (erase screen), \x1b[3J (erase scrollback), \x1b[H (cursor home)
         const string clearSequence = "\x1b[2J\x1b[3J\x1b[H";
         var model = ActiveTerminalModel;
         _dispatcherService.RunOnUi(() =>
         {
+            if (_isDisposed) return;
             model.Feed(clearSequence);
             model.ClearSelection();
         });
@@ -89,6 +91,7 @@ public partial class TerminalTabViewModel
     {
         void DoUpdate()
         {
+            if (_isDisposed) return;
             var rawSegments = PathBreadcrumbParser.Parse(WorkingDirectory);
             if (rawSegments.Count == 0)
             {

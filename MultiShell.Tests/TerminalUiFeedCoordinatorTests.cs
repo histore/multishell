@@ -197,4 +197,29 @@ public class TerminalUiFeedCoordinatorTests
             coordinator.ProcessAndFeed("\x1b]10;?\x07"u8, isDarkTheme: false, session, model, dispatcher));
         Assert.Null(ex);
     }
+
+    private sealed class ImmediatePostDispatcherService : IDispatcherService
+    {
+        public bool IsAvailable => false;
+        public bool CheckAccess() => false;
+        public void Post(Action action) => action();
+        public void RunOnUi(Action action) => action();
+        public Task InvokeAsync(Func<Task> action) => action();
+        public IDispatcherTimer? CreateTimer(TimeSpan interval, Action tickHandler) => null;
+    }
+
+    [Fact]
+    public void ProcessAndFeed_SynchronousPostFallback_DoesNotThrowLockRecursionException()
+    {
+        using var coordinator = new TerminalUiFeedCoordinator();
+        var dispatcher = new ImmediatePostDispatcherService();
+        var model = new FakeTerminalModel();
+        var session = new StubSession();
+
+        var ex = Record.Exception(() =>
+            coordinator.ProcessAndFeed("hello-sync-post"u8, true, session, model, dispatcher));
+
+        Assert.Null(ex);
+        Assert.Equal(["hello-sync-post"], model.FedChunks);
+    }
 }

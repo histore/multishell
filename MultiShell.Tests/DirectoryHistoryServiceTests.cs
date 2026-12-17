@@ -277,4 +277,17 @@ public class DirectoryHistoryServiceTests
         Assert.Single(history);
         Assert.Equal(DirectoryHistoryService.NormalizePath(@"C:\Projects\Repo2"), history[0]);
     }
+
+    [Fact]
+    public void RecordDirectory_PreservesDistinctCaseForPosixPaths()
+    {
+        var service = new DirectoryHistoryService();
+        service.RecordDirectory("/home/user/Build");
+        service.RecordDirectory("/home/user/build");
+
+        var history = service.GetHistory();
+        Assert.Equal(2, history.Count);
+        Assert.Contains("/home/user/Build", history);
+        Assert.Contains("/home/user/build", history);
+    }
 }

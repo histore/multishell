@@ -261,4 +261,29 @@ public class TerminalProfileServiceTests : IDisposable
         Assert.False(profilesChangedFired);
         Assert.NotEmpty(service.GetProfiles());
     }
+
+    [Fact]
+    public async Task LoadProfiles_WhenJsonContainsNullEntries_IgnoresNullAndDoesNotThrow()
+    {
+        await File.WriteAllTextAsync(_tempFile, "[null]");
+        using var service = new TerminalProfileService(_tempFile);
+
+        Assert.NotEmpty(service.GetProfiles());
+        await service.LoadProfilesAsync();
+        Assert.NotEmpty(service.GetProfiles());
+    }
+
+    [Fact]
+    public async Task UpdateProfileAsync_UnknownId_DoesNotSaveOrFireProfilesChanged()
+    {
+        using var service = new TerminalProfileService(_tempFile);
+        bool changed = false;
+        service.ProfilesChanged += () => changed = true;
+
+        var unknown = new TerminalProfile(Guid.NewGuid(), "Ghost", "cmd.exe");
+        await service.UpdateProfileAsync(unknown);
+
+        Assert.False(changed);
+        Assert.False(File.Exists(_tempFile));
+    }
 }

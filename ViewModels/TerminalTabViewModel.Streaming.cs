@@ -49,6 +49,7 @@ public partial class TerminalTabViewModel
         if (_isDisposed || data.IsEmpty) return;
 
         var initialPane = _initialPane;
+        initialPane?.PulseOutputActivity();
         if (initialPane == null || ReferenceEquals(initialPane, ActivePane))
         {
             PulseOutputActivity();
@@ -221,7 +222,11 @@ public partial class TerminalTabViewModel
 
         if ((targetPane == null || ReferenceEquals(targetPane, ActivePane)) && HasDraftCommand != hasDraft)
         {
-            _dispatcherService.RunOnUi(() => HasDraftCommand = hasDraft);
+            _dispatcherService.RunOnUi(() =>
+            {
+                if (_isDisposed) return;
+                HasDraftCommand = hasDraft;
+            });
         }
     }
 

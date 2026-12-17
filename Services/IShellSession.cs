@@ -44,7 +44,9 @@ public interface IShellSession : IDisposable
     bool IsRunning { get; }
 
     /// <summary>
-    /// Triggered when output data is received from the shell.
+    /// Triggered synchronously on the PTY reader thread when output data is received from the shell.
+    /// Subscribers must consume or copy <see cref="ReadOnlyMemory{Byte}"/> synchronously within the callback;
+    /// the backing pooled buffer is reused immediately after the event returns.
     /// </summary>
     event Action<ReadOnlyMemory<byte>>? DataReceived;
 

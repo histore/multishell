@@ -36,7 +36,7 @@ public class SplitPaneContainerControl : ContentControl
         {
             if (control._isAttached)
             {
-                control.RebuildVisualTree();
+                control.QueueRebuild();
             }
         });
     }
@@ -110,8 +110,15 @@ public class SplitPaneContainerControl : ContentControl
     internal bool IsSubscribedToTabLayout => _currentTabVm != null;
     internal int CachedViewCount => _viewCache.Count;
 
-    private void OnTabViewModelLayoutChanged()
+    private void OnTabViewModelLayoutChanged() => QueueRebuild();
+
+    private void QueueRebuild()
     {
+        if (!_isAttached || _rebuildQueued)
+        {
+            return;
+        }
+
         _rebuildQueued = true;
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {

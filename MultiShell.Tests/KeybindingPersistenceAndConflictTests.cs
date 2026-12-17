@@ -367,4 +367,55 @@ public class KeybindingPersistenceAndConflictTests
             if (File.Exists(tempProfilesPath)) File.Delete(tempProfilesPath);
         }
     }
+
+    [Fact]
+    public async Task LoadConfigAsync_WithNestedArrayInShellTypes_SkipsGracefullyWithoutCorruptingReader()
+    {
+        var tempPath = Path.Combine(Path.GetTempPath(), $"multishell_kb_nested_{Guid.NewGuid():N}.json");
+        try
+        {
+            const string json = """
+                {
+                  "version": 1,
+                  "overrides": [
+                    {
+                      "actionId": "terminal.paste",
+                      "behavior": "Passthrough",
+                      "shellTypes": [["PowerShell"], {"nested": true}, "WSL"]
+                    }
+                  ]
+                }
+                """;
+            await File.WriteAllTextAsync(tempPath, json);
+
+            using var persistence = new KeybindingPersistenceService(tempPath);
+            var loaded = await persistence.LoadConfigAsync();
+            Assert.NotNull(loaded);
+            Assert.Single(loaded!.Overrides!);
+            Assert.Equal([ShellType.WSL], loaded.Overrides![0].ShellTypes);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+        }
+    }
+
+    [Fact]
+    public void AnalyzeConflicts_ShiftOnlyPrintableKey_EmitsTerminalShadowingWarning()
+    {
+        var service = new KeybindingService();
+        var config = new KeybindingsConfig(
+            Overrides:
+            [
+                new KeybindingOverride(
+                    KeybindingActions.TabNew,
+                    KeybindingBehavior.Bind,
+                    Gestures: [new KeyGestureSpec("A", Shift: true)])
+            ]);
+
+        var analysis = service.AnalyzeConflicts(config);
+        Assert.Contains(analysis.Warnings, w =>
+            w.ActionId == KeybindingActions.TabNew &&
+            w.Kind == KeybindingWarningKind.TerminalInputShadowing);
+    }
 }

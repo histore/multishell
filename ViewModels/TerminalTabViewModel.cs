@@ -379,6 +379,7 @@ public partial class TerminalTabViewModel : ViewModelBase, IDisposable, ICoordin
     {
         void UpdateDir()
         {
+            if (_isDisposed) return;
             WorkingDirectory = newDir;
             Title = newDir;
 

@@ -58,8 +58,10 @@ public class ThemeService : IThemeService
     ];
 
     private readonly IDispatcherService _dispatcherService;
-    private bool _isDarkAppTheme = true;
-    private bool _isDarkTerminalTheme = true;
+    private volatile bool _isDarkAppTheme = true;
+    private volatile bool _isDarkTerminalTheme = true;
+    private long _appThemeSeq;
+    private long _terminalThemeSeq;
 
     public ThemeService() : this(null)
     {
@@ -70,13 +72,23 @@ public class ThemeService : IThemeService
         _dispatcherService = dispatcherService ?? AvaloniaDispatcherService.Instance;
         if (_dispatcherService.CheckAccess() && Application.Current != null)
         {
-            _isDarkAppTheme = Application.Current.RequestedThemeVariant != ThemeVariant.Light;
+            _isDarkAppTheme = ResolveIsDarkFromApplication(Application.Current);
         }
+    }
+
+    private static bool ResolveIsDarkFromApplication(Application app)
+    {
+        var variant = app.RequestedThemeVariant;
+        if (variant == ThemeVariant.Default)
+        {
+            variant = app.ActualThemeVariant;
+        }
+        return variant != ThemeVariant.Light;
     }
 
     public bool IsDarkAppTheme =>
         _dispatcherService.CheckAccess() && Application.Current != null
-            ? Application.Current.RequestedThemeVariant != ThemeVariant.Light
+            ? ResolveIsDarkFromApplication(Application.Current)
             : _isDarkAppTheme;
 
     public bool IsDarkTerminalTheme => _isDarkTerminalTheme;
@@ -94,9 +106,14 @@ public class ThemeService : IThemeService
     public void SetAppTheme(bool isDark)
     {
         _isDarkAppTheme = isDark;
+        long seq = System.Threading.Interlocked.Increment(ref _appThemeSeq);
 
         _dispatcherService.RunOnUi(() =>
         {
+            if (System.Threading.Volatile.Read(ref _appThemeSeq) != seq)
+            {
+                return;
+            }
             if (Application.Current != null)
             {
                 Application.Current.RequestedThemeVariant = isDark ? ThemeVariant.Dark : ThemeVariant.Light;
@@ -108,9 +125,14 @@ public class ThemeService : IThemeService
     public void SetTerminalTheme(bool isDark)
     {
         _isDarkTerminalTheme = isDark;
+        long seq = System.Threading.Interlocked.Increment(ref _terminalThemeSeq);
 
         _dispatcherService.RunOnUi(() =>
         {
+            if (System.Threading.Volatile.Read(ref _terminalThemeSeq) != seq)
+            {
+                return;
+            }
             if (Application.Current != null)
             {
                 Application.Current.Resources["TerminalSurfaceBackground"] = isDark ? DarkTerminalBackground : LightTerminalBackground;

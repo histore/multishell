@@ -257,7 +257,7 @@ public partial class MainWindow
                 {
                     await ExecuteTabDragAsync(tabToDrag, pressedEvent, currentVm);
                 }
-                catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException or System.Runtime.InteropServices.COMException)
+                catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException or OperationCanceledException or System.Runtime.InteropServices.COMException)
                 {
                     System.Diagnostics.Debug.WriteLine($"[MainWindow.Tabs] Tab drag operation failed: {ex.Message}");
                 }

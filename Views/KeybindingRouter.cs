@@ -63,6 +63,10 @@ internal static class KeybindingRouter
                 return true;
 
             case KeybindingActions.TerminalCopy:
+                if (!hasSelection)
+                {
+                    return false;
+                }
                 copySelectionAction();
                 return true;
 
@@ -155,14 +159,6 @@ internal static class KeybindingRouter
             case KeybindingActions.PaneResizeDown:
                 vm.Tab.ResizeActivePane(PaneNavigationDirection.Down);
                 return true;
-
-            case KeybindingActions.TabClosePaneOrTab:
-                if (vm.Tab.HasMultiplePanes)
-                {
-                    vm.Tab.CloseActivePane();
-                    return true;
-                }
-                return false;
 
             default:
                 return false;

@@ -95,4 +95,13 @@ public class ShellDiscoveryServiceTests
             System.IO.Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData(@"..\cmd.exe")]
+    [InlineData(@"sub/nu.exe")]
+    [InlineData(@"C:\Windows\System32\cmd.exe")]
+    public void ResolveExecutable_RejectsPathSeparatorsAndTraversalSegments(string candidate)
+    {
+        Assert.Null(ShellDiscoveryService.ResolveExecutable(candidate));
+    }
 }

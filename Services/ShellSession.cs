@@ -18,6 +18,7 @@ public sealed partial class ShellSession : IShellSession
     private FileStream? _inputStream;
     private FileStream? _outputStream;
     private Process? _process;
+    private int? _immediateExitCode;
     private CancellationTokenSource? _lifetimeCancellation;
     private int _disposed;
     private volatile bool _isRunning;
@@ -87,8 +88,6 @@ public sealed partial class ShellSession : IShellSession
                 _inputWriteHandle = inputWriteHandle;
                 _outputReadHandle = outputReadHandle;
 
-                NativeMethods.ClearHandleInheritance(inputWriteHandle);
-                NativeMethods.ClearHandleInheritance(outputReadHandle);
                 var result = NativeMethods.CreatePseudoConsole(new Coord(120, 30), inputReadHandle.DangerousGetHandle(), outputWriteHandle.DangerousGetHandle(), 0, out var pseudoConsoleHandle);
                 if (result != 0) Marshal.ThrowExceptionForHR(result);
 
@@ -104,8 +103,9 @@ public sealed partial class ShellSession : IShellSession
                 _lifetimeCancellation = new CancellationTokenSource();
 
                 _isRunning = true;
-                _ = Task.Run(() => PumpOutput(_outputStream, _lifetimeCancellation.Token));
-                _ = WaitForExitAsync(_lifetimeCancellation.Token);
+                var ct = _lifetimeCancellation.Token;
+                _ = Task.Run(() => PumpOutput(_outputStream, ct));
+                _ = Task.Run(() => WaitForExitAsync(ct));
             }
             catch
             {
@@ -176,10 +176,10 @@ public sealed partial class ShellSession : IShellSession
         var process = _process;
         if (process == null)
         {
-            if (Volatile.Read(ref _disposed) == 0)
+            if (Volatile.Read(ref _disposed) == 0 && !ct.IsCancellationRequested)
             {
                 _isRunning = false;
-                Exited?.Invoke(-1);
+                Exited?.Invoke(_immediateExitCode ?? -1);
             }
             return;
         }

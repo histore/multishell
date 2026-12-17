@@ -204,17 +204,19 @@ public class SingleInstanceService : ISingleInstanceService
         CancellationToken cancellationToken = default)
     {
         var resolvedPath = _pathResolver.ResolveFromArgs(args, clientCurrentDirectory);
-        int primaryTimeout = _pipeName != DefaultPipeNamePrefix ? Math.Max(250, timeoutMs / 2) : timeoutMs;
+        bool allowLegacyFallback = string.Equals(_pipeName, DefaultPipeName, StringComparison.Ordinal);
+        int clampedTimeout = Math.Max(1, timeoutMs);
+        int primaryTimeout = allowLegacyFallback ? Math.Max(1, clampedTimeout / 2) : clampedTimeout;
 
         if (await TrySendToPipeAsync(_pipeName, resolvedPath, primaryTimeout, cancellationToken).ConfigureAwait(false))
         {
             return true;
         }
 
-        // Backward compatibility fallback: if user-isolated pipe connection fails, try legacy pipe
-        if (_pipeName != DefaultPipeNamePrefix)
+        // Backward compatibility fallback: only for the default user-isolated pipe, try legacy global pipe
+        if (allowLegacyFallback)
         {
-            int fallbackTimeout = Math.Max(250, timeoutMs - primaryTimeout);
+            int fallbackTimeout = Math.Max(1, clampedTimeout - primaryTimeout);
             return await TrySendToPipeAsync(DefaultPipeNamePrefix, resolvedPath, fallbackTimeout, cancellationToken).ConfigureAwait(false);
         }
 

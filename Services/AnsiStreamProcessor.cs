@@ -47,6 +47,15 @@ public sealed partial class AnsiStreamProcessor
                 int actualChars = _outputDecoder.GetChars(data, chars, flush: false);
                 if (actualChars == 0 && _streamBuffer.Length == 0) return null;
 
+                // Fast-path when no partial buffer exists and decoded chunk has no ESC or 8-bit C1 OSC introducer
+                var decodedSpan = chars.AsSpan(0, actualChars);
+                if (_streamBuffer.Length == 0 &&
+                    decodedSpan.IndexOf('\x1b') < 0 &&
+                    decodedSpan.IndexOf('\u009d') < 0)
+                {
+                    return actualChars == 0 ? null : new string(decodedSpan);
+                }
+
                 _streamBuffer.Append(chars, 0, actualChars);
 
                 var current = _streamBuffer.ToString();
@@ -69,18 +78,28 @@ public sealed partial class AnsiStreamProcessor
                 // 3. Strip unsupported complete OSC sequences (e.g. OSC 133 / OSC 9;9 shell integration)
                 var textToFeed = SanitizeTerminalText(current);
 
-                // Safety boundary on stream buffer: strip any trailing incomplete OSC prefix and flush
+                // Safety boundary on stream buffer: flush valid prefix and drop oversized unterminated OSC/C1 tail
                 if (_streamBuffer.Length > 16384)
                 {
                     var overflow = _streamBuffer.ToString();
                     _streamBuffer.Clear();
-                    var oscIdx = overflow.LastIndexOf("\x1b]", StringComparison.Ordinal);
-                    if (oscIdx < 0) oscIdx = overflow.LastIndexOf('\u009d');
-                    if (oscIdx >= 0)
+                    var oscIdx = Math.Max(
+                        overflow.LastIndexOf("\x1b]", StringComparison.Ordinal),
+                        overflow.LastIndexOf('\u009d'));
+                    var escIdx = overflow.LastIndexOf('\x1b');
+                    var dropIdx = Math.Max(oscIdx, escIdx);
+                    if (dropIdx >= 0)
                     {
-                        overflow = overflow[..oscIdx];
+                        overflow = overflow[..dropIdx];
                     }
-                    textToFeed += SanitizeTerminalText(overflow);
+                    if (!string.IsNullOrEmpty(overflow))
+                    {
+                        if (onOscColorResponse != null)
+                        {
+                            DispatchOscColorQueries(overflow, isDarkTheme, onOscColorResponse);
+                        }
+                        textToFeed += SanitizeTerminalText(overflow);
+                    }
                 }
 
                 return string.IsNullOrEmpty(textToFeed) ? null : textToFeed;
@@ -126,6 +145,10 @@ public sealed partial class AnsiStreamProcessor
     public static string SanitizeTerminalText(string text)
     {
         if (string.IsNullOrEmpty(text)) return text;
+        if (!text.Contains("\x1b]", StringComparison.Ordinal) && !text.Contains('\u009d'))
+        {
+            return text;
+        }
         return GetOscSequenceRegex().Replace(text, string.Empty);
     }
 
@@ -139,12 +162,20 @@ public sealed partial class AnsiStreamProcessor
         if (string.IsNullOrEmpty(text)) return -1;
 
         int lastEsc = text.LastIndexOf('\x1b');
+        int lastC1Osc = text.LastIndexOf('\u009d');
+
+        // Handle 8-bit C1 OSC (\u009d) when it appears after any 7-bit ESC
+        if (lastC1Osc > lastEsc)
+        {
+            return HasStringTerminator(text, lastC1Osc + 1) ? -1 : lastC1Osc;
+        }
+
         if (lastEsc < 0) return -1;
 
         // If ESC is the very last character in the buffer, it is definitely incomplete
         if (lastEsc == text.Length - 1)
         {
-            // Check if this trailing ESC is the beginning of ST (\x1b\) for a preceding unclosed multi-character sequence (OSC, DCS, APC, PM, SOS)
+            // Check if this trailing ESC is the beginning of ST (\x1b\) for a preceding unclosed multi-character sequence
             int lastOsc = text.LastIndexOf("\x1b]", lastEsc, StringComparison.Ordinal);
             int lastDcs = text.LastIndexOf("\x1bP", lastEsc, StringComparison.Ordinal);
             int lastApc = text.LastIndexOf("\x1b_", lastEsc, StringComparison.Ordinal);
@@ -152,13 +183,13 @@ public sealed partial class AnsiStreamProcessor
             int lastSos = text.LastIndexOf("\x1bX", lastEsc, StringComparison.Ordinal);
 
             int prevMultiCharEsc = Math.Max(lastOsc, Math.Max(lastDcs, Math.Max(lastApc, Math.Max(lastPm, lastSos))));
-            if (prevMultiCharEsc >= 0)
+            int prevMultiStart = Math.Max(prevMultiCharEsc, lastC1Osc);
+            if (prevMultiStart >= 0)
             {
-                int bel = text.IndexOf('\x07', prevMultiCharEsc);
-                int st = text.IndexOf("\x1b\\", prevMultiCharEsc, StringComparison.Ordinal);
-                if (bel < 0 && st < 0)
+                int searchFrom = prevMultiStart == lastC1Osc ? prevMultiStart + 1 : prevMultiStart + 2;
+                if (!HasStringTerminator(text, searchFrom, lastEsc))
                 {
-                    return prevMultiCharEsc;
+                    return prevMultiStart;
                 }
             }
             return lastEsc;
@@ -183,28 +214,16 @@ public sealed partial class AnsiStreamProcessor
             return lastEsc;
         }
 
-        // 2. OSC sequence: \x1b] ... (terminated by BEL \x07 or ST \x1b\)
+        // 2. OSC sequence: \x1b] ... (terminated by BEL \x07, ST \x1b\, or C1 ST \u009c)
         if (nextChar == ']')
         {
-            int bel = text.IndexOf('\x07', lastEsc + 2);
-            int st = text.IndexOf("\x1b\\", lastEsc + 2, StringComparison.Ordinal);
-            if (bel < 0 && st < 0)
-            {
-                return lastEsc;
-            }
-            return -1;
+            return HasStringTerminator(text, lastEsc + 2) ? -1 : lastEsc;
         }
 
-        // 3. DCS / APC / PM / SOS sequences (\x1bP, \x1b_, \x1b^, \x1bX) terminated by ST (\x1b\) or BEL (\x07)
+        // 3. DCS / APC / PM / SOS sequences (\x1bP, \x1b_, \x1b^, \x1bX) terminated by ST (\x1b\), C1 ST (\u009c), or BEL (\x07)
         if (nextChar is 'P' or '_' or '^' or 'X')
         {
-            int bel = text.IndexOf('\x07', lastEsc + 2);
-            int st = text.IndexOf("\x1b\\", lastEsc + 2, StringComparison.Ordinal);
-            if (bel < 0 && st < 0)
-            {
-                return lastEsc;
-            }
-            return -1;
+            return HasStringTerminator(text, lastEsc + 2) ? -1 : lastEsc;
         }
 
         // 4. Two-character designation sequences: \x1b(, \x1b), \x1b*, \x1b+, \x1b#, \x1b%
@@ -221,5 +240,19 @@ public sealed partial class AnsiStreamProcessor
         // 5. Standalone 2-character escape sequences (e.g. \x1bM, \x1bD, \x1bE, \x1b7, \x1b8, \x1bc, \x1b=, \x1b>)
         // Since lastEsc < text.Length - 1, the 2nd character is already present.
         return -1;
+    }
+
+    private static bool HasStringTerminator(string text, int startIndex, int? endExclusive = null)
+    {
+        if (startIndex >= text.Length) return false;
+
+        int limit = endExclusive ?? text.Length;
+        int count = limit - startIndex;
+        if (count <= 0) return false;
+
+        var span = text.AsSpan(startIndex, count);
+        return span.IndexOf('\x07') >= 0
+            || span.IndexOf('\u009c') >= 0
+            || span.IndexOf("\x1b\\", StringComparison.Ordinal) >= 0;
     }
 }

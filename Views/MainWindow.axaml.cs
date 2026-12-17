@@ -28,8 +28,13 @@ public partial class MainWindow : Window
             TabsItemsControl.AddHandler(InputElement.PointerReleasedEvent, OnTabsPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
             TabsItemsControl.AddHandler(InputElement.PointerCaptureLostEvent, OnTabsPointerCaptureLost, RoutingStrategies.Tunnel, handledEventsToo: true);
             TabsItemsControl.AddHandler(InputElement.KeyDownEvent, OnTabsKeyDown, RoutingStrategies.Tunnel);
-            TabsItemsControl.AddHandler(InputElement.LostFocusEvent, OnTabsLostFocus, RoutingStrategies.Bubble | RoutingStrategies.Tunnel);
+            TabsItemsControl.AddHandler(InputElement.LostFocusEvent, OnTabsLostFocus, RoutingStrategies.Bubble);
         }
+
+        // Ensure dragging a tab onto non-drop areas of a MultiShell window does not return DragDropEffects.None and falsely undock
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, OnWindowTabDragOver, RoutingStrategies.Bubble);
+        AddHandler(DragDrop.DropEvent, OnWindowTabDrop, RoutingStrategies.Bubble);
 
         Activated += (_, _) =>
         {
@@ -112,6 +117,7 @@ public partial class MainWindow : Window
                 if (DataContext is MainViewModel vm)
                 {
                     vm.OpenProfilesModal();
+                    ProfilesModal?.Focus();
                 }
             };
             SettingsMenuBtn.KeybindingsRequested += () =>
@@ -143,8 +149,8 @@ public partial class MainWindow : Window
             {
                 if (DataContext is MainViewModel vm) vm.CloseProfilesModal();
             };
-            ProfilesModal.BrowseExecutableRequested += async (_, _) => await BrowseExecutablePathAsync();
-            ProfilesModal.BrowseWorkingDirRequested += async (_, _) => await BrowseWorkingDirectoryAsync();
+            ProfilesModal.BrowseExecutableRequested += async (_, _) => await BrowseExecutablePathSafeAsync();
+            ProfilesModal.BrowseWorkingDirRequested += async (_, _) => await BrowseWorkingDirectorySafeAsync();
         }
 
         // Ctrl+Shift+Middle-click on terminal content area / workspace to toggle history overlay (REQ-TAB-012)
@@ -245,6 +251,17 @@ public partial class MainWindow : Window
             if (modalVm.IsKeybindingsModalOpen)
             {
                 Dispatcher.UIThread.Post(() => KeybindingsModal?.Focus(), DispatcherPriority.Input);
+            }
+            else
+            {
+                FocusActiveTerminal();
+            }
+        }
+        else if (args.PropertyName == nameof(MainViewModel.IsProfilesModalOpen) && DataContext is MainViewModel profilesVm)
+        {
+            if (profilesVm.IsProfilesModalOpen)
+            {
+                Dispatcher.UIThread.Post(() => ProfilesModal?.Focus(), DispatcherPriority.Input);
             }
             else
             {
@@ -367,6 +384,52 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(DoFocus, DispatcherPriority.Loaded);
     }
 
+    private async Task BrowseExecutablePathSafeAsync()
+    {
+        try
+        {
+            await BrowseExecutablePathAsync();
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException or ObjectDisposedException or System.Runtime.InteropServices.COMException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MainWindow.BrowseExecutablePathSafeAsync] Picker failed: {ex.Message}");
+        }
+    }
+
+    private async Task BrowseWorkingDirectorySafeAsync()
+    {
+        try
+        {
+            await BrowseWorkingDirectoryAsync();
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException or ObjectDisposedException or System.Runtime.InteropServices.COMException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MainWindow.BrowseWorkingDirectorySafeAsync] Picker failed: {ex.Message}");
+        }
+    }
+
+    private void OnWindowTabDragOver(object? sender, DragEventArgs e)
+    {
+        if (Services.WindowCoordinatorService.CurrentTabDrag != null)
+        {
+            e.DragEffects = DragDropEffects.Move;
+            e.Handled = true;
+        }
+    }
+
+    private void OnWindowTabDrop(object? sender, DragEventArgs e)
+    {
+        if (Services.WindowCoordinatorService.CurrentTabDrag is { } tabDrag)
+        {
+            e.DragEffects = DragDropEffects.Move;
+            e.Handled = true;
+            if (DataContext is MainViewModel targetVm && tabDrag.SourceWindow != targetVm)
+            {
+                targetVm.WindowCoordinator.TransferTab(tabDrag.SourceWindow, targetVm, tabDrag.Tab);
+            }
+        }
+    }
+
     private async Task BrowseExecutablePathAsync()
     {
         if (DataContext is not MainViewModel vm) return;
@@ -380,9 +443,18 @@ public partial class MainWindow : Window
             FilePickerFileTypes.All
         };
 
-        var initialDir = !string.IsNullOrWhiteSpace(vm.EditingExecutablePath)
-            ? System.IO.Path.GetDirectoryName(vm.EditingExecutablePath)
-            : null;
+        string? initialDir = null;
+        if (!string.IsNullOrWhiteSpace(vm.EditingExecutablePath))
+        {
+            try
+            {
+                initialDir = System.IO.Path.GetDirectoryName(vm.EditingExecutablePath);
+            }
+            catch (ArgumentException ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[MainWindow.BrowseExecutablePathAsync] Invalid path '{vm.EditingExecutablePath}': {ex.Message}");
+            }
+        }
 
         var path = await StoragePickerHelper.PickSingleFileAsync(
             this,

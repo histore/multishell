@@ -48,6 +48,8 @@ public class ShellCommandFilterTests
     [InlineData("curl -H 'Authorization: Bearer myTokenVal123' https://api.com", "curl -H 'Authorization: Bearer ******' https://api.com")]
     [InlineData("git clone https://john:superSecretToken@github.com/org/repo.git", "git clone https://john:******@github.com/org/repo.git")]
     [InlineData("app --token s3cr3tT0k3n --api-key 987654321", "app --token ****** --api-key ******")]
+    [InlineData("Invoke-RestMethod -Uri https://api.example.com -Token mySecret123 -Password p@ss", "Invoke-RestMethod -Uri https://api.example.com -Token ****** -Password ******")]
+    [InlineData("git clone https://:ghp_secretToken@github.com/org/repo.git", "git clone https://:******@github.com/org/repo.git")]
     public void SanitizeCommandForHistory_MasksSensitiveCredentials(string input, string expected)
     {
         var sanitized = ShellCommandFilter.SanitizeCommandForHistory(input);
