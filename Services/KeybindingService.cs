@@ -12,6 +12,8 @@ namespace MultiShell.Services;
 /// </summary>
 public sealed class KeybindingService : IKeybindingService
 {
+    private static readonly IReadOnlyList<ShellType> s_allShellTypes =
+        [ShellType.PowerShell, ShellType.NuShell, ShellType.WSL, ShellType.CMD];
     private static readonly IReadOnlyList<KeybindingActionDefinition> s_catalog = BuildCatalog();
     private static readonly Dictionary<string, KeybindingActionDefinition> s_catalogMap =
         s_catalog.ToDictionary(a => a.ActionId, StringComparer.OrdinalIgnoreCase);
@@ -53,37 +55,7 @@ public sealed class KeybindingService : IKeybindingService
     {
         ArgumentNullException.ThrowIfNull(config);
 
-        var sanitized = new List<KeybindingOverride>();
-        if (config.Overrides != null)
-        {
-            foreach (var entry in config.Overrides)
-            {
-                if (entry == null || string.IsNullOrWhiteSpace(entry.ActionId)) continue;
-                if (!s_catalogMap.TryGetValue(entry.ActionId, out var def)) continue;
-
-                var normalizedGestures = entry.Gestures?
-                    .Where(g => g != null && !string.IsNullOrWhiteSpace(g.Key))
-                    .Select(g => g.Normalize())
-                    .Distinct()
-                    .ToList();
-
-                var normalizedTarget = entry.TargetGesture != null && !string.IsNullOrWhiteSpace(entry.TargetGesture.Key)
-                    ? entry.TargetGesture.Normalize()
-                    : null;
-
-                var normalizedShells = entry.ShellTypes is { Count: > 0 }
-                    ? entry.ShellTypes.Distinct().ToList()
-                    : null;
-
-                sanitized.Add(entry with
-                {
-                    ActionId = def.ActionId,
-                    Gestures = normalizedGestures,
-                    TargetGesture = normalizedTarget,
-                    ShellTypes = normalizedShells
-                });
-            }
-        }
+        var sanitized = SanitizeOverrides(config.Overrides);
 
         lock (_lock)
         {
@@ -91,6 +63,54 @@ public sealed class KeybindingService : IKeybindingService
         }
 
         KeybindingsChanged?.Invoke();
+    }
+
+    private static List<KeybindingOverride> SanitizeOverrides(List<KeybindingOverride>? overrides)
+    {
+        var sanitized = new List<KeybindingOverride>();
+        if (overrides == null)
+        {
+            return sanitized;
+        }
+
+        foreach (var entry in overrides)
+        {
+            if (entry == null || string.IsNullOrWhiteSpace(entry.ActionId))
+            {
+                System.Diagnostics.Debug.WriteLine("[KeybindingService.SanitizeOverrides] Ignored keybinding override with empty actionId.");
+                continue;
+            }
+
+            if (!s_catalogMap.TryGetValue(entry.ActionId, out var def))
+            {
+                System.Diagnostics.Debug.WriteLine($"[KeybindingService.SanitizeOverrides] Ignored unknown actionId '{entry.ActionId}'.");
+                continue;
+            }
+
+            var normalizedGestures = entry.Gestures?
+                .Where(g => g != null && !string.IsNullOrWhiteSpace(g.Key))
+                .Select(g => g.Normalize())
+                .Distinct()
+                .ToList();
+
+            var normalizedTarget = entry.TargetGesture != null && !string.IsNullOrWhiteSpace(entry.TargetGesture.Key)
+                ? entry.TargetGesture.Normalize()
+                : null;
+
+            var normalizedShells = entry.ShellTypes is { Count: > 0 }
+                ? entry.ShellTypes.Distinct().ToList()
+                : null;
+
+            sanitized.Add(entry with
+            {
+                ActionId = def.ActionId,
+                Gestures = normalizedGestures,
+                TargetGesture = normalizedTarget,
+                ShellTypes = normalizedShells
+            });
+        }
+
+        return sanitized;
     }
 
     public string? ResolveAction(KeyGestureSpec gesture, KeybindingContext context)
@@ -172,6 +192,201 @@ public sealed class KeybindingService : IKeybindingService
 
         var resolved = ResolveEffectiveGesturesInternal(def, snapshot, context);
         return resolved.WasPassthroughApplied && resolved.Gestures.Count == 0;
+    }
+
+    public KeybindingAnalysisResult AnalyzeConflicts(KeybindingsConfig? config = null)
+    {
+        List<KeybindingOverride> overrides;
+        if (config != null)
+        {
+            overrides = SanitizeOverrides(config.Overrides);
+        }
+        else
+        {
+            lock (_lock)
+            {
+                overrides = _overrides.ToList();
+            }
+        }
+
+        var conflicts = new List<KeybindingConflict>();
+        var globalCollisionKeys = new HashSet<(string A, string B, KeyGestureSpec Gesture)>();
+
+        // 1. Global-scope collisions (evaluated for both normal and alternate buffer states)
+        foreach (bool altBuffer in new[] { false, true })
+        {
+            var globalCtx = new KeybindingContext(null, IsPaneFocused: true, IsAlternateBufferActive: altBuffer);
+            var globalByGesture = CollectBindingsByGesture(overrides, globalCtx);
+
+            foreach (var (gesture, entries) in globalByGesture)
+            {
+                if (entries.Count < 2) continue;
+
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    for (int j = i + 1; j < entries.Count; j++)
+                    {
+                        var (a, b) = OrderPair(entries[i].ActionId, entries[j].ActionId);
+                        if (globalCollisionKeys.Add((a, b, gesture)))
+                        {
+                            conflicts.Add(new KeybindingConflict(a, b, gesture, null, KeybindingConflictKind.ScopeCollision));
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Shell-type-specific collisions and global-vs-shell shadowing
+        var shellGrouped = new Dictionary<(string A, string B, KeyGestureSpec Gesture, KeybindingConflictKind Kind), List<ShellType>>();
+
+        foreach (var shellType in s_allShellTypes)
+        {
+            foreach (bool altBuffer in new[] { false, true })
+            {
+                var shellCtx = new KeybindingContext(shellType, IsPaneFocused: true, IsAlternateBufferActive: altBuffer);
+                var shellByGesture = CollectBindingsByGesture(overrides, shellCtx);
+
+                foreach (var (gesture, entries) in shellByGesture)
+                {
+                    if (entries.Count < 2) continue;
+
+                    for (int i = 0; i < entries.Count; i++)
+                    {
+                        for (int j = i + 1; j < entries.Count; j++)
+                        {
+                            var left = entries[i];
+                            var right = entries[j];
+
+                            if (left.Tier != ResolutionTier.ShellOverride && right.Tier != ResolutionTier.ShellOverride)
+                            {
+                                continue;
+                            }
+
+                            var kind = left.Tier == ResolutionTier.ShellOverride && right.Tier == ResolutionTier.ShellOverride
+                                ? KeybindingConflictKind.ScopeCollision
+                                : KeybindingConflictKind.GlobalShadowedByShellOverride;
+
+                            string primaryId;
+                            string secondaryId;
+                            if (kind == KeybindingConflictKind.GlobalShadowedByShellOverride)
+                            {
+                                primaryId = left.Tier == ResolutionTier.ShellOverride ? left.ActionId : right.ActionId;
+                                secondaryId = left.Tier == ResolutionTier.ShellOverride ? right.ActionId : left.ActionId;
+                            }
+                            else
+                            {
+                                (primaryId, secondaryId) = OrderPair(left.ActionId, right.ActionId);
+                            }
+
+                            var key = (primaryId, secondaryId, gesture, kind);
+                            if (!shellGrouped.TryGetValue(key, out var shellList))
+                            {
+                                shellList = [];
+                                shellGrouped[key] = shellList;
+                            }
+
+                            if (!shellList.Contains(shellType))
+                            {
+                                shellList.Add(shellType);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        foreach (var ((actionA, actionB, gesture, kind), shells) in shellGrouped)
+        {
+            conflicts.Add(new KeybindingConflict(actionA, actionB, gesture, shells, kind));
+        }
+
+        // 3. Layout & terminal-input risk warnings on user Bind overrides
+        var warnings = AnalyzeWarnings(overrides);
+        return new KeybindingAnalysisResult(conflicts, warnings);
+    }
+
+    private static Dictionary<KeyGestureSpec, List<(string ActionId, ResolutionTier Tier)>> CollectBindingsByGesture(
+        List<KeybindingOverride> overrides,
+        KeybindingContext context)
+    {
+        var map = new Dictionary<KeyGestureSpec, List<(string ActionId, ResolutionTier Tier)>>();
+        foreach (var def in s_catalog)
+        {
+            var resolved = ResolveEffectiveGesturesInternal(def, overrides, context);
+            foreach (var gesture in resolved.Gestures)
+            {
+                if (!map.TryGetValue(gesture, out var list))
+                {
+                    list = [];
+                    map[gesture] = list;
+                }
+
+                if (!list.Any(e => string.Equals(e.ActionId, def.ActionId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    list.Add((def.ActionId, resolved.SourceTier));
+                }
+            }
+        }
+        return map;
+    }
+
+    private static (string A, string B) OrderPair(string first, string second) =>
+        string.Compare(first, second, StringComparison.OrdinalIgnoreCase) <= 0
+            ? (first, second)
+            : (second, first);
+
+    private static List<KeybindingWarning> AnalyzeWarnings(List<KeybindingOverride> overrides)
+    {
+        var warnings = new List<KeybindingWarning>();
+        var seen = new HashSet<(string ActionId, KeyGestureSpec Gesture, KeybindingWarningKind Kind)>();
+
+        foreach (var ov in overrides)
+        {
+            if (ov.Behavior != KeybindingBehavior.Bind || ov.Gestures == null) continue;
+
+            foreach (var gesture in ov.Gestures)
+            {
+                if (IsAltGrRiskGesture(gesture) && seen.Add((ov.ActionId, gesture, KeybindingWarningKind.AltGrCollisionRisk)))
+                {
+                    warnings.Add(new KeybindingWarning(ov.ActionId, gesture, KeybindingWarningKind.AltGrCollisionRisk));
+                }
+
+                if (IsTerminalShadowingGesture(gesture) && seen.Add((ov.ActionId, gesture, KeybindingWarningKind.TerminalInputShadowing)))
+                {
+                    warnings.Add(new KeybindingWarning(ov.ActionId, gesture, KeybindingWarningKind.TerminalInputShadowing));
+                }
+            }
+        }
+
+        return warnings;
+    }
+
+    private static bool IsAltGrRiskGesture(KeyGestureSpec gesture)
+    {
+        if (!gesture.Ctrl || !gesture.Alt) return false;
+        var key = KeyGestureSpec.NormalizeKeyName(gesture.Key);
+        if (key.Length == 1 && char.IsLetter(key[0])) return true;
+        if (key.Length == 2 && key[0] == 'D' && char.IsDigit(key[1])) return true;
+        return key.StartsWith("Oem", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsTerminalShadowingGesture(KeyGestureSpec gesture)
+    {
+        if (!gesture.Ctrl && !gesture.Shift && !gesture.Alt)
+        {
+            return true;
+        }
+
+        return IsFunctionKeyName(gesture.Key) && !(gesture.Ctrl && gesture.Shift);
+    }
+
+    private static bool IsFunctionKeyName(string? key)
+    {
+        var normalized = KeyGestureSpec.NormalizeKeyName(key);
+        return normalized.Length is >= 2 and <= 3
+            && (normalized[0] == 'F' || normalized[0] == 'f')
+            && int.TryParse(normalized.AsSpan(1), out int number)
+            && number is >= 1 and <= 24;
     }
 
     private enum ResolutionTier

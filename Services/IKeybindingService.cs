@@ -50,4 +50,10 @@ public interface IKeybindingService
     /// due to a matching <see cref="KeybindingBehavior.Passthrough"/> rule.
     /// </summary>
     bool IsPassthrough(string actionId, KeybindingContext context);
+
+    /// <summary>
+    /// Analyzes the supplied configuration (or active overrides when null) for same-scope collisions,
+    /// global-vs-shell-type shadowing, and keyboard-layout or terminal-input risks.
+    /// </summary>
+    KeybindingAnalysisResult AnalyzeConflicts(KeybindingsConfig? config = null);
 }

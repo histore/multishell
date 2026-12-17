@@ -103,10 +103,10 @@ public static class KeybindingActions
 /// UI-agnostic representation of a keyboard gesture with case-insensitive normalized key matching.
 /// </summary>
 public sealed record KeyGestureSpec(
-    string Key,
-    bool Ctrl = false,
-    bool Shift = false,
-    bool Alt = false)
+    [property: JsonPropertyName("key")] string Key,
+    [property: JsonPropertyName("ctrl")] bool Ctrl = false,
+    [property: JsonPropertyName("shift")] bool Shift = false,
+    [property: JsonPropertyName("alt")] bool Alt = false)
 {
     /// <summary>
     /// Normalizes common key name aliases (e.g. Return -> Enter, Prior -> PageUp, Next -> PageDown).
@@ -159,19 +159,66 @@ public sealed record KeyGestureSpec(
 /// User-configured override or collision-bypass rule for an action in a global or shell-type scope.
 /// </summary>
 public sealed record KeybindingOverride(
-    string ActionId,
-    KeybindingBehavior Behavior,
-    List<KeyGestureSpec>? Gestures = null,
-    KeyGestureSpec? TargetGesture = null,
-    [property: JsonConverter(typeof(ShellTypeListJsonConverter))] List<ShellType>? ShellTypes = null,
-    bool OnlyWhenAlternateBuffer = false);
+    [property: JsonPropertyName("actionId")] string ActionId,
+    [property: JsonPropertyName("behavior")] KeybindingBehavior Behavior,
+    [property: JsonPropertyName("gestures")] List<KeyGestureSpec>? Gestures = null,
+    [property: JsonPropertyName("targetGesture")] KeyGestureSpec? TargetGesture = null,
+    [property: JsonPropertyName("shellTypes"), JsonConverter(typeof(ShellTypeListJsonConverter))] List<ShellType>? ShellTypes = null,
+    [property: JsonPropertyName("onlyWhenAlternateBuffer")] bool OnlyWhenAlternateBuffer = false);
 
 /// <summary>
 /// Root persistence schema for custom keybindings (%LocalAppData%\MultiShell\keybindings.json).
 /// </summary>
 public sealed record KeybindingsConfig(
-    int Version = 1,
-    List<KeybindingOverride>? Overrides = null);
+    [property: JsonPropertyName("version")] int Version = 1,
+    [property: JsonPropertyName("overrides")] List<KeybindingOverride>? Overrides = null);
+
+/// <summary>
+/// Classifies keybinding collisions detected during conflict analysis.
+/// </summary>
+public enum KeybindingConflictKind
+{
+    ScopeCollision,
+    GlobalShadowedByShellOverride
+}
+
+/// <summary>
+/// Classifies layout or terminal-input risks on user-configured keybindings.
+/// </summary>
+public enum KeybindingWarningKind
+{
+    AltGrCollisionRisk,
+    TerminalInputShadowing
+}
+
+/// <summary>
+/// Represents a gesture collision or scope-shadowing relationship between two actions.
+/// </summary>
+public sealed record KeybindingConflict(
+    string ActionId,
+    string ConflictingActionId,
+    KeyGestureSpec Gesture,
+    IReadOnlyList<ShellType>? OverlappingShellTypes,
+    KeybindingConflictKind Kind);
+
+/// <summary>
+/// Represents a keyboard-layout or terminal-input warning for a user-assigned gesture.
+/// </summary>
+public sealed record KeybindingWarning(
+    string ActionId,
+    KeyGestureSpec Gesture,
+    KeybindingWarningKind Kind);
+
+/// <summary>
+/// Aggregated result of keybinding conflict and risk analysis.
+/// </summary>
+public sealed record KeybindingAnalysisResult(
+    IReadOnlyList<KeybindingConflict> Conflicts,
+    IReadOnlyList<KeybindingWarning> Warnings)
+{
+    public bool HasConflicts => Conflicts.Count > 0;
+    public bool HasWarnings => Warnings.Count > 0;
+}
 
 /// <summary>
 /// Static catalog definition for a bindable MultiShell action.

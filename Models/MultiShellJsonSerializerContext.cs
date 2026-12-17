@@ -15,6 +15,11 @@ namespace MultiShell.Models;
 [JsonSerializable(typeof(List<TabState>))]
 [JsonSerializable(typeof(TerminalProfile))]
 [JsonSerializable(typeof(List<TerminalProfile>))]
+[JsonSerializable(typeof(KeybindingsConfig))]
+[JsonSerializable(typeof(KeybindingOverride))]
+[JsonSerializable(typeof(List<KeybindingOverride>))]
+[JsonSerializable(typeof(KeyGestureSpec))]
+[JsonSerializable(typeof(List<KeyGestureSpec>))]
 [JsonSerializable(typeof(Dictionary<string, List<string>>))]
 [JsonSerializable(typeof(List<string>))]
 public partial class MultiShellJsonSerializerContext : JsonSerializerContext

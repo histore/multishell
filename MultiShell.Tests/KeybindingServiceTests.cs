@@ -58,6 +58,15 @@ public class KeybindingServiceTests
             => System.Threading.Tasks.Task.FromResult<WorkspaceState?>(null);
     }
 
+    private sealed class StubKeybindingPersistenceService : IKeybindingPersistenceService
+    {
+        public System.Threading.Tasks.Task<KeybindingsConfig?> LoadConfigAsync(System.Threading.CancellationToken cancellationToken = default)
+            => System.Threading.Tasks.Task.FromResult<KeybindingsConfig?>(null);
+
+        public System.Threading.Tasks.Task SaveConfigAsync(KeybindingsConfig config, System.Threading.CancellationToken cancellationToken = default)
+            => System.Threading.Tasks.Task.CompletedTask;
+    }
+
     [Fact]
     public void BuiltInCatalog_ContainsExpectedActionsWithUniqueIds()
     {
@@ -276,7 +285,8 @@ public class KeybindingServiceTests
                 new ThemeService(),
                 new LocalizationService(),
                 new FontSizeService(),
-                keybindingService: keybindingService);
+                keybindingService: keybindingService,
+                keybindingPersistenceService: new StubKeybindingPersistenceService());
             var initialTabCount = vm.Tabs.Count;
 
             var window = new MainWindow { DataContext = vm };

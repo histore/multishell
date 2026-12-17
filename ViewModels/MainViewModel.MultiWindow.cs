@@ -141,7 +141,8 @@ public partial class MainViewModel
             dispatcherService: _dispatcherService,
             terminalModelFactory: _terminalModelFactory,
             platformService: _platformService,
-            keybindingService: _keybindingService);
+            keybindingService: _keybindingService,
+            keybindingPersistenceService: _keybindingPersistenceService);
     }
 
     /// <summary>

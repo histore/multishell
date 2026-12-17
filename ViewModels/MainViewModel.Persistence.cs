@@ -39,6 +39,13 @@ public partial class MainViewModel
             ApplyLoadedTabs(state);
         });
 
+        var keybindingsConfig = await _keybindingPersistenceService.LoadConfigAsync();
+        if (_isDisposed) return;
+        if (keybindingsConfig != null)
+        {
+            _keybindingService.ApplyConfig(keybindingsConfig);
+        }
+
         if (!_isDisposed && state?.SecondaryWindows is { Count: > 0 } && _windowCoordinator != null)
         {
             await RunOnUiThreadAsync(() =>

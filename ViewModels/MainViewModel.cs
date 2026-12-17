@@ -29,6 +29,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
     private readonly ITerminalModelFactory _terminalModelFactory;
     private readonly IPlatformService _platformService;
     private readonly IKeybindingService _keybindingService;
+    private readonly IKeybindingPersistenceService _keybindingPersistenceService;
     private readonly List<IDisposable> _ownedDisposables = [];
     internal IReadOnlyList<IDisposable> OwnedDisposables => _ownedDisposables;
     private int _tabCounter;
@@ -261,7 +262,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
         IDispatcherService? dispatcherService = null,
         ITerminalModelFactory? terminalModelFactory = null,
         IPlatformService? platformService = null,
-        IKeybindingService? keybindingService = null)
+        IKeybindingService? keybindingService = null,
+        IKeybindingPersistenceService? keybindingPersistenceService = null)
     {
         _initialDirectory = initialDirectory;
         _shellProcessService = shellProcessService ?? throw new ArgumentNullException(nameof(shellProcessService));
@@ -290,6 +292,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
         _terminalModelFactory = terminalModelFactory ?? UiServiceDefaults.TerminalModelFactory;
         _platformService = platformService ?? WindowsPlatformService.Instance;
         _keybindingService = keybindingService ?? new KeybindingService();
+        _keybindingPersistenceService = keybindingPersistenceService ?? Services.KeybindingPersistenceService.Default;
         _isDarkAppTheme = _themeService.IsDarkAppTheme;
         _isDarkTerminalTheme = _themeService.IsDarkTerminalTheme;
         _currentLanguage = _localizationService.CurrentLanguage;
