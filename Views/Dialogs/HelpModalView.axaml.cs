@@ -1,6 +1,7 @@
 using System;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Threading;
 
 namespace MultiShell.Views.Dialogs;
 
@@ -32,5 +33,15 @@ public partial class HelpModalView : UserControl
                 }
             };
         }
+
+        PropertyChanged += (_, args) =>
+        {
+            if (args.Property == IsVisibleProperty && IsVisible)
+            {
+                Dispatcher.UIThread.Post(() => OkHelpModalButton?.Focus(), DispatcherPriority.Input);
+            }
+        };
     }
+
+    public void FocusDefaultButton() => OkHelpModalButton?.Focus();
 }

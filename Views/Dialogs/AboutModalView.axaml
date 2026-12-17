@@ -3,6 +3,7 @@
              xmlns:vm="using:MultiShell.ViewModels"
              x:Class="MultiShell.Views.Dialogs.AboutModalView"
              x:DataType="vm:MainViewModel"
+             Focusable="True"
              KeyboardNavigation.TabNavigation="Cycle">
     <Grid x:Name="AboutModalOverlay"
           HorizontalAlignment="Stretch"

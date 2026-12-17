@@ -279,11 +279,12 @@ public partial class HistoryDrawerView
 
         if (item == null)
         {
-            if (!string.IsNullOrWhiteSpace(filterQuery) && filteredItems.Count > 0)
+            if (!string.IsNullOrWhiteSpace(filterQuery))
             {
-                item = filteredItems[0];
+                return filteredItems.Count > 0 ? filteredItems[0] : null;
             }
-            else if (allItems.Count > 0)
+
+            if (allItems.Count > 0)
             {
                 item = allItems[0];
             }

@@ -216,13 +216,18 @@ public partial class TerminalPaneView : UserControl
                 args.PropertyName == nameof(TerminalPaneViewModel.TerminalBackgroundBrush) ||
                 args.PropertyName == nameof(TerminalPaneViewModel.TerminalCaretBrush))
             {
-                Dispatcher.UIThread.Post(() => ApplyTerminalTheme(vm.IsDarkTerminalTheme, vm));
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!ReferenceEquals(_currentVm, vm)) return;
+                    ApplyTerminalTheme(vm.IsDarkTerminalTheme, vm);
+                });
             }
             else if (args.PropertyName == nameof(TerminalPaneViewModel.TerminalFontSize) ||
                      args.PropertyName == nameof(TerminalPaneViewModel.TerminalFontFamily))
             {
                 Dispatcher.UIThread.Post(() =>
                 {
+                    if (!ReferenceEquals(_currentVm, vm)) return;
                     Terminal.FontSize = vm.TerminalFontSize;
                     Terminal.FontFamily = FontFamily.Parse(vm.TerminalFontFamily);
                     ApplyTerminalTheme(vm.IsDarkTerminalTheme, vm);
@@ -230,7 +235,11 @@ public partial class TerminalPaneView : UserControl
             }
             else if (args.PropertyName == nameof(TerminalPaneViewModel.IsActive) && vm.IsActive && !vm.IsSearchOpen)
             {
-                Dispatcher.UIThread.Post(() => Terminal.Focus());
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!ReferenceEquals(_currentVm, vm) || !vm.IsActive || vm.IsSearchOpen) return;
+                    Terminal.Focus();
+                });
             }
         };
 

@@ -307,6 +307,7 @@ public partial class MainWindow : Window
         {
             HelpModal.IsVisible = true;
             HelpModal.Focus();
+            HelpModal.FocusDefaultButton();
         }
     }
 
@@ -322,6 +323,7 @@ public partial class MainWindow : Window
         {
             AboutModal.IsVisible = true;
             AboutModal.Focus();
+            AboutModal.FocusDefaultButton();
         }
     }
 

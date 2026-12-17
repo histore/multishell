@@ -379,6 +379,83 @@ public class HistoryDrawerUiHeadlessTests
         });
     }
 
+    private sealed class RecordingShellSession : IShellSession
+    {
+        public Guid SessionId { get; } = Guid.NewGuid();
+        public string Title { get; } = "Test";
+        public string? WorkingDirectory { get; set; } = @"C:\Test";
+        public ShellType ShellType => ShellType.PowerShell;
+        public bool IsRunning { get; set; } = true;
+        public System.Collections.Generic.List<byte[]> SentInputs { get; } = new();
+
+#pragma warning disable CS0067
+        public event Action<ReadOnlyMemory<byte>>? DataReceived;
+        public event Action<int>? Exited;
+        public event Action<string>? WorkingDirectoryChanged;
+        public event Action<string>? CommandExecuted;
+        public event Action<int>? CommandCompleted;
+#pragma warning restore CS0067
+
+        public void Start() { }
+        public void Send(byte[] input) => SentInputs.Add(input);
+        public void Resize(int cols, int rows) { }
+        public void Dispose() { }
+    }
+
+    private sealed class RecordingShellProcessService : IShellProcessService
+    {
+        public System.Collections.Generic.List<RecordingShellSession> Sessions { get; } = new();
+
+        public IShellSession CreateSession(string title, string? workingDirectory = null, ShellType shellType = ShellType.PowerShell, string? customExecutable = null, string? customArguments = null)
+        {
+            var s = new RecordingShellSession { WorkingDirectory = workingDirectory };
+            Sessions.Add(s);
+            return s;
+        }
+    }
+
+    [Fact]
+    public async Task HistoryDrawerView_EnterWithNonMatchingFilter_DoesNotExecuteUnrelatedCommand()
+    {
+        await HeadlessTestSession.DispatchAsync(async () =>
+        {
+            var processService = new RecordingShellProcessService();
+            var persistenceService = new MockTabStatePersistenceService();
+            var pathHistory = new PathCommandHistoryService();
+            pathHistory.RecordCommand(@"C:\Test", "echo dangerous");
+
+            using var mainVm = new MainViewModel(
+                processService,
+                persistenceService,
+                new ThemeService(),
+                new LocalizationService("en"),
+                new FontSizeService(),
+                pathCommandHistoryService: pathHistory);
+            await mainVm.InitializeWorkspaceAsync();
+
+            var tab = mainVm.SelectedTab!;
+            Assert.Single(tab.CommandHistory);
+
+            var view = new HistoryDrawerView { DataContext = mainVm };
+            view.OpenOrToggleHistoryDrawer(0);
+            Dispatcher.UIThread.RunJobs();
+
+            tab.CommandFilterQuery = "nonexistent_filter_xyz";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(tab.FilteredCommandHistory);
+
+            var enterArgs = new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.Enter
+            };
+            view.HandleKeyDown(enterArgs);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.All(processService.Sessions, s => Assert.Empty(s.SentInputs));
+        });
+    }
+
     private class MockShellProcessService : IShellProcessService
     {
         public IShellSession CreateSession(string title, string? workingDirectory = null, ShellType shellType = ShellType.PowerShell, string? customExecutable = null, string? customArguments = null)

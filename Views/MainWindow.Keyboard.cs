@@ -73,8 +73,8 @@ public partial class MainWindow
                 return;
             }
 
-            if (HelpModal?.IsVisible == true ||
-                AboutModal?.IsVisible == true ||
+            if ((HelpModal?.IsVisible == true && (e.Source is not Visual helpVisual || !HelpModal.IsVisualAncestorOf(helpVisual))) ||
+                (AboutModal?.IsVisible == true && (e.Source is not Visual aboutVisual || !AboutModal.IsVisualAncestorOf(aboutVisual))) ||
                 (ProfilesModal?.IsVisible == true && (e.Source is not Visual sourceVisual || !ProfilesModal.IsVisualAncestorOf(sourceVisual))) ||
                 (KeybindingsModal?.IsVisible == true && (e.Source is not Visual kbVisual || !KeybindingsModal.IsVisualAncestorOf(kbVisual))))
             {

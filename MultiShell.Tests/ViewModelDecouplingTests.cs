@@ -182,6 +182,35 @@ public class ViewModelDecouplingTests
     }
 
     [Fact]
+    public void ClosePane_OnInitialPaneInMultiPaneTab_DisposesInitialTerminalModelImmediately()
+    {
+        var dispatcher = new MockDispatcherService();
+        var factory = new MockTerminalModelFactory();
+        var initialSession = new StubShellSession();
+        var splitSession = new StubShellSession();
+
+        using var tab = new TerminalTabViewModel(
+            initialSession,
+            dispatcherService: dispatcher,
+            terminalModelFactory: factory);
+
+        var initialPane = tab.ActivePane;
+        var splitPane = tab.SplitPane(initialPane, PaneSplitDirection.Vertical, splitSession);
+
+        Assert.Equal(2, factory.CreatedAdapters.Count);
+        var initialAdapter = factory.CreatedAdapters[0];
+        var splitAdapter = factory.CreatedAdapters[1];
+
+        tab.ClosePane(initialPane);
+
+        Assert.True(initialAdapter.IsDisposed);
+        Assert.False(splitAdapter.IsDisposed);
+
+        tab.Dispose();
+        Assert.True(splitAdapter.IsDisposed);
+    }
+
+    [Fact]
     public void ViewModelsLayer_DoesNotDirectlyReferenceAvaloniaAssembliesOrTypes()
     {
         var vmAssembly = typeof(MainViewModel).Assembly;

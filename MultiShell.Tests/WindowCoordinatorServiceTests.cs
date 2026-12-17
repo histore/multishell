@@ -577,4 +577,79 @@ public class WindowCoordinatorServiceTests
         Assert.True(second.IsPrimary);
         Assert.Same(second, coordinator.PrimaryWindow);
     }
+
+    private sealed class DelayedKeybindingPersistenceService(TaskCompletionSource<KeybindingsConfig?> loadTcs) : IKeybindingPersistenceService
+    {
+        public Task SaveConfigAsync(KeybindingsConfig config, System.Threading.CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<KeybindingsConfig?> LoadConfigAsync(System.Threading.CancellationToken cancellationToken = default) => loadTcs.Task;
+    }
+
+    private sealed class RecordingWorkspacePersistenceService(WorkspaceState initialState) : ITabStatePersistenceService
+    {
+        public System.Collections.Generic.List<WorkspaceState> SavedStates { get; } = new();
+        public Task SaveStateAsync(WorkspaceState state, System.Threading.CancellationToken cancellationToken = default)
+        {
+            SavedStates.Add(state);
+            return Task.CompletedTask;
+        }
+        public Task<WorkspaceState?> LoadStateAsync(System.Threading.CancellationToken cancellationToken = default)
+            => Task.FromResult<WorkspaceState?>(initialState);
+    }
+
+    [Fact]
+    public async Task InitializeWorkspaceAsync_DoesNotDropSecondaryWindowsOrDelayKeybindingsDuringAsyncStartup()
+    {
+        var coordinator = new WindowCoordinatorService();
+        var initialState = new WorkspaceState(
+            new System.Collections.Generic.List<TabState> { new("Primary 1", Environment.CurrentDirectory) },
+            0,
+            Version: 2,
+            SecondaryWindows: new System.Collections.Generic.List<WindowWorkspaceState>
+            {
+                new(2, new System.Collections.Generic.List<TabState> { new("Satellite 1", Environment.CurrentDirectory) }, 0)
+            });
+
+        var persistence = new RecordingWorkspacePersistenceService(initialState);
+        var kbLoadTcs = new TaskCompletionSource<KeybindingsConfig?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var kbPersistence = new DelayedKeybindingPersistenceService(kbLoadTcs);
+        var kbService = new KeybindingService();
+
+        using var primary = new MainViewModel(
+            new MockShellProcessService(),
+            persistence,
+            new MockThemeService(),
+            new LocalizationService("en"),
+            new FontSizeService(),
+            windowCoordinator: coordinator,
+            dispatcherService: new TrackingDispatcherService(),
+            keybindingService: kbService,
+            keybindingPersistenceService: kbPersistence);
+        coordinator.RegisterWindow(primary, isPrimary: true);
+
+        // Even while async keybindings are still loading, secondary windows must already be registered
+        // so TriggerSaveState never persists a truncated state without SecondaryWindows.
+        Assert.Equal(2, coordinator.Windows.Count);
+        Assert.Single(primary.Tabs);
+        primary.TriggerSaveState();
+        await Task.Delay(180);
+        Assert.All(persistence.SavedStates, saved =>
+        {
+            Assert.NotNull(saved.SecondaryWindows);
+            Assert.Single(saved.SecondaryWindows!);
+        });
+
+        kbLoadTcs.SetResult(new KeybindingsConfig(
+            1,
+            [new KeybindingOverride(KeybindingActions.WindowHelp, KeybindingBehavior.Bind, Gestures: [new KeyGestureSpec("F10", Ctrl: true, Shift: true)])]));
+
+        await primary.InitializeWorkspaceAsync();
+
+        Assert.Equal("Ctrl+Shift+F10", primary.ShortcutWindowHelp);
+        Assert.Equal(2, coordinator.Windows.Count);
+
+        primary.SaveCurrentStateSynchronously();
+        var finalSaved = persistence.SavedStates[^1];
+        Assert.NotNull(finalSaved.SecondaryWindows);
+        Assert.Single(finalSaved.SecondaryWindows!);
+    }
 }

@@ -41,6 +41,29 @@ public class TerminalReflectionAotContractTests
     }
 
     [Fact]
+    public void SuppressMouseTracking_WhenMouseTrackingEnabled_ResetsTrackingModeToNone()
+    {
+        using var adapter = new AvaloniaTerminalModelAdapter();
+        var engine = adapter.Model.Terminal.Engine;
+        var trackerField = engine.GetType().GetField("_mouseTracker", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.NotNull(trackerField);
+
+        var tracker = trackerField!.GetValue(engine);
+        Assert.NotNull(tracker);
+
+        var trackingProp = tracker!.GetType().GetProperty("TrackingMode", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.NotNull(trackingProp);
+
+        // Enable VT mouse tracking (X10/normal ?1000h and ?1015h urxvt mode not covered by VT reset list)
+        adapter.Feed("\x1b[?1000h\x1b[?1015h");
+        Assert.NotEqual(0, Convert.ToInt32(trackingProp!.GetValue(tracker)));
+
+        adapter.SuppressMouseTracking();
+
+        Assert.Equal(0, Convert.ToInt32(trackingProp.GetValue(tracker)));
+    }
+
+    [Fact]
     public void TerminalControl_ReflectedThemeAndMetricMembers_ExistAndArePreservedByDynamicDependency()
     {
         var controlType = typeof(TerminalControl);

@@ -406,6 +406,7 @@ public partial class TerminalTabViewModel : ViewModelBase, IDisposable, ICoordin
         {
             TerminalModel.SearchStateChanged -= _terminalModelSearchStateChangedHandler;
         }
+        TerminalModel.Dispose();
     }
 
     [RelayCommand]

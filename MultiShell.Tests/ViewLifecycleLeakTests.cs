@@ -154,4 +154,95 @@ public class ViewLifecycleLeakTests
             Assert.Same(firstPane, tab.ActivePane);
         });
     }
+
+    private sealed class StubProcessService : IShellProcessService
+    {
+        public IShellSession CreateSession(string title, string? workingDirectory = null, ShellType shellType = ShellType.PowerShell, string? customExecutable = null, string? customArguments = null)
+            => new StubSession();
+    }
+
+    private sealed class StubPersistenceService : ITabStatePersistenceService
+    {
+        public System.Threading.Tasks.Task SaveStateAsync(WorkspaceState state, System.Threading.CancellationToken cancellationToken = default) => System.Threading.Tasks.Task.CompletedTask;
+        public System.Threading.Tasks.Task<WorkspaceState?> LoadStateAsync(System.Threading.CancellationToken cancellationToken = default) => System.Threading.Tasks.Task.FromResult<WorkspaceState?>(null);
+    }
+
+    [Fact]
+    public async Task MainWindow_HelpAndAboutModals_AllowEnterOnOkButtonAndBlockExternalInput()
+    {
+        await HeadlessTestSession.DispatchAsync(async () =>
+        {
+            using var vm = new MainViewModel(
+                new StubProcessService(),
+                new StubPersistenceService(),
+                new ThemeService(),
+                new LocalizationService("en"),
+                new FontSizeService());
+            await vm.InitializeWorkspaceAsync();
+
+            var window = new MainWindow { DataContext = vm };
+            window.Show();
+            try
+            {
+                var onWindowKeyDown = typeof(MainWindow).GetMethod("OnWindowKeyDown", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+                // 1. HelpModal: internal button receives Enter; external source is blocked
+                window.ShowHelpModal();
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                var helpModal = window.FindControl<HelpModalView>("HelpModal")!;
+                var okHelpBtn = helpModal.FindControl<Button>("OkHelpModalButton")!;
+                Assert.True(helpModal.IsVisible);
+
+                var externalHelpArgs = new KeyEventArgs
+                {
+                    RoutedEvent = InputElement.KeyDownEvent,
+                    Key = Key.A,
+                    Source = window
+                };
+                onWindowKeyDown.Invoke(window, new object[] { window, externalHelpArgs });
+                Assert.True(externalHelpArgs.Handled);
+
+                var internalHelpArgs = new KeyEventArgs
+                {
+                    RoutedEvent = InputElement.KeyDownEvent,
+                    Key = Key.Enter,
+                    Source = okHelpBtn
+                };
+                onWindowKeyDown.Invoke(window, new object[] { window, internalHelpArgs });
+                Assert.False(internalHelpArgs.Handled);
+
+                window.HideHelpModal();
+                Assert.False(helpModal.IsVisible);
+
+                // 2. AboutModal: internal button receives Enter; external source is blocked
+                window.ShowAboutModal();
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                var aboutModal = window.FindControl<AboutModalView>("AboutModal")!;
+                var okAboutBtn = aboutModal.FindControl<Button>("OkAboutModalButton")!;
+                Assert.True(aboutModal.IsVisible);
+
+                var externalAboutArgs = new KeyEventArgs
+                {
+                    RoutedEvent = InputElement.KeyDownEvent,
+                    Key = Key.A,
+                    Source = window
+                };
+                onWindowKeyDown.Invoke(window, new object[] { window, externalAboutArgs });
+                Assert.True(externalAboutArgs.Handled);
+
+                var internalAboutArgs = new KeyEventArgs
+                {
+                    RoutedEvent = InputElement.KeyDownEvent,
+                    Key = Key.Enter,
+                    Source = okAboutBtn
+                };
+                onWindowKeyDown.Invoke(window, new object[] { window, internalAboutArgs });
+                Assert.False(internalAboutArgs.Handled);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
 }

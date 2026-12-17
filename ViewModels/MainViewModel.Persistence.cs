@@ -29,34 +29,71 @@ public partial class MainViewModel
 
     private async Task DoInitializeWorkspaceAsync()
     {
-        var state = await _persistenceService.LoadStateAsync();
+        var stateTask = _persistenceService.LoadStateAsync();
+        var keybindingsTask = _keybindingPersistenceService.LoadConfigAsync();
+
+        var state = await stateTask;
         if (_isDisposed) return;
+
+        KeybindingsConfig? keybindingsConfig = null;
+        var keybindingsReady = keybindingsTask.IsCompletedSuccessfully;
+        if (keybindingsReady)
+        {
+            keybindingsConfig = await keybindingsTask;
+            if (_isDisposed) return;
+        }
 
         await RunOnUiThreadAsync(() =>
         {
             if (_isDisposed) return;
-            ApplyRestoredSettingsAndHistories(state);
-            ApplyLoadedTabs(state);
+            _isApplyingLoadedTabs = true;
+            try
+            {
+                ApplyRestoredSettingsAndHistories(state);
+                if (keybindingsConfig != null)
+                {
+                    _keybindingService.ApplyConfig(keybindingsConfig);
+                }
+                ApplyLoadedTabsCore(state);
+                if (state?.SecondaryWindows is { Count: > 0 } && _windowCoordinator != null)
+                {
+                    RestoreSecondaryWindows(state.SecondaryWindows);
+                }
+                _isInitialized = true;
+            }
+            finally
+            {
+                _isApplyingLoadedTabs = false;
+            }
         });
 
-        var keybindingsConfig = await _keybindingPersistenceService.LoadConfigAsync();
-        if (_isDisposed) return;
-        if (keybindingsConfig != null)
+        if (!keybindingsReady)
         {
+            var deferredConfig = await LoadKeybindingsSafelyAsync(keybindingsTask);
+            if (_isDisposed || deferredConfig == null) return;
+
             await RunOnUiThreadAsync(() =>
             {
                 if (_isDisposed) return;
-                _keybindingService.ApplyConfig(keybindingsConfig);
+                _keybindingService.ApplyConfig(deferredConfig);
             });
         }
+    }
 
-        if (!_isDisposed && state?.SecondaryWindows is { Count: > 0 } && _windowCoordinator != null)
+    private static async Task<KeybindingsConfig?> LoadKeybindingsSafelyAsync(Task<KeybindingsConfig?> keybindingsTask)
+    {
+        try
         {
-            await RunOnUiThreadAsync(() =>
-            {
-                if (_isDisposed) return;
-                RestoreSecondaryWindows(state.SecondaryWindows);
-            });
+            return await keybindingsTask;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MainViewModel] Failed to load keybindings config: {ex}");
+            return null;
         }
     }
 
@@ -126,57 +163,61 @@ public partial class MainViewModel
         _isApplyingLoadedTabs = true;
         try
         {
-            foreach (var tab in Tabs.ToList())
-            {
-                if (tab == null) continue;
-                UnregisterTabEvents(tab);
-                tab.Dispose();
-            }
-            Tabs.Clear();
-            _tabCounter = 0;
-
-            if (state != null && state.Tabs is { Count: > 0 })
-            {
-                foreach (var tabState in state.Tabs.Take(MaxRestoreTabsLimit))
-                {
-                    if (tabState == null) continue;
-                    _tabCounter++;
-                    var tabVm = CreateRestoredTabViewModel(tabState, _tabCounter);
-                    RegisterTabEvents(tabVm);
-                    Tabs.Add(tabVm);
-                }
-
-                int selectIndex = Math.Clamp(state.SelectedIndex, 0, Tabs.Count - 1);
-                SelectedTab = Tabs[selectIndex];
-
-                if (!string.IsNullOrWhiteSpace(_initialDirectory))
-                {
-                    AddNewTabWithDirectory(_initialDirectory, DefaultShellType);
-                }
-            }
-            else if (!string.IsNullOrWhiteSpace(_initialDirectory))
-            {
-                AddNewTabWithDirectory(_initialDirectory, DefaultShellType);
-            }
-            else
-            {
-                AddNewTab();
-            }
-
-            if (state?.ClosedTabs is { Count: > 0 })
-            {
-                ClosedTabs.Clear();
-                foreach (var closedState in state.ClosedTabs.Take(MaxClosedTabsCount))
-                {
-                    ClosedTabs.Add(ClosedTabItemViewModel.FromTabState(closedState));
-                }
-            }
-
+            ApplyLoadedTabsCore(state);
             _isInitialized = true;
         }
         finally
         {
             _isApplyingLoadedTabs = false;
+        }
+    }
+
+    private void ApplyLoadedTabsCore(WorkspaceState? state)
+    {
+        foreach (var tab in Tabs.ToList())
+        {
+            if (tab == null) continue;
+            UnregisterTabEvents(tab);
+            tab.Dispose();
+        }
+        Tabs.Clear();
+        _tabCounter = 0;
+
+        if (state != null && state.Tabs is { Count: > 0 })
+        {
+            foreach (var tabState in state.Tabs.Take(MaxRestoreTabsLimit))
+            {
+                if (tabState == null) continue;
+                _tabCounter++;
+                var tabVm = CreateRestoredTabViewModel(tabState, _tabCounter);
+                RegisterTabEvents(tabVm);
+                Tabs.Add(tabVm);
+            }
+
+            int selectIndex = Math.Clamp(state.SelectedIndex, 0, Tabs.Count - 1);
+            SelectedTab = Tabs[selectIndex];
+
+            if (!string.IsNullOrWhiteSpace(_initialDirectory))
+            {
+                AddNewTabWithDirectory(_initialDirectory, DefaultShellType);
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(_initialDirectory))
+        {
+            AddNewTabWithDirectory(_initialDirectory, DefaultShellType);
+        }
+        else
+        {
+            AddNewTab();
+        }
+
+        if (state?.ClosedTabs is { Count: > 0 })
+        {
+            ClosedTabs.Clear();
+            foreach (var closedState in state.ClosedTabs.Take(MaxClosedTabsCount))
+            {
+                ClosedTabs.Add(ClosedTabItemViewModel.FromTabState(closedState));
+            }
         }
     }
 

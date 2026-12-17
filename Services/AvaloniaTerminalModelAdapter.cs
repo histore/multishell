@@ -120,8 +120,14 @@ public sealed class AvaloniaTerminalModelAdapter : ITerminalModelAdapter
             var trackerField = engine.GetType().GetField("_mouseTracker", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             if (trackerField?.GetValue(engine) is object tracker)
             {
-                var prop = tracker.GetType().GetProperty("TrackingMode");
-                prop?.SetValue(tracker, 0); // MouseTrackingMode.None
+                var prop = tracker.GetType().GetProperty("TrackingMode", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (prop != null && prop.CanWrite)
+                {
+                    var noneValue = prop.PropertyType.IsEnum
+                        ? Enum.ToObject(prop.PropertyType, 0)
+                        : 0;
+                    prop.SetValue(tracker, noneValue); // MouseTrackingMode.None
+                }
             }
         }
         catch (Exception ex) when (ex is System.Reflection.TargetInvocationException or FieldAccessException or MethodAccessException or InvalidOperationException or ArgumentException)
