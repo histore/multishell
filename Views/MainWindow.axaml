@@ -21,23 +21,6 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <Window.KeyBindings>
-        <KeyBinding Command="{Binding AddNewTabCommand}" Gesture="Ctrl+Shift+T" />
-        <KeyBinding Command="{Binding DuplicateTabCommand}" Gesture="Ctrl+Shift+D" />
-        <KeyBinding Command="{Binding UndockTabCommand}" Gesture="Ctrl+Shift+U" />
-        <KeyBinding Command="{Binding CloseActivePaneOrTabCommand}" Gesture="Ctrl+Shift+W" />
-        <KeyBinding Command="{Binding CloseActivePaneOrTabCommand}" Gesture="Ctrl+Shift+F4" />
-        <KeyBinding Command="{Binding ClearActiveTabBufferCommand}" Gesture="Ctrl+Shift+K" />
-        <!-- Split Panes Keybindings (REQ-UI-006) -->
-        <KeyBinding Command="{Binding SplitActiveTabRightCommand}" Gesture="Alt+Shift+Right" />
-        <KeyBinding Command="{Binding SplitActiveTabRightCommand}" Gesture="Alt+Shift+V" />
-        <KeyBinding Command="{Binding SplitActiveTabDownCommand}" Gesture="Alt+Shift+Down" />
-        <KeyBinding Command="{Binding SplitActiveTabDownCommand}" Gesture="Alt+Shift+H" />
-        <KeyBinding Command="{Binding ToggleZoomActiveTabCommand}" Gesture="Alt+Shift+Z" />
-        <KeyBinding Command="{Binding FocusNextPaneActiveTabCommand}" Gesture="F6" />
-        <KeyBinding Command="{Binding FocusPreviousPaneActiveTabCommand}" Gesture="Shift+F6" />
-    </Window.KeyBindings>
-
     <Grid RowDefinitions="Auto, *, Auto">
         <!-- Top Toolbar Header Bar -->
         <LayoutTransformControl Grid.Row="0">

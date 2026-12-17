@@ -140,7 +140,8 @@ public partial class MainViewModel
             isSatellite: true,
             dispatcherService: _dispatcherService,
             terminalModelFactory: _terminalModelFactory,
-            platformService: _platformService);
+            platformService: _platformService,
+            keybindingService: _keybindingService);
     }
 
     /// <summary>

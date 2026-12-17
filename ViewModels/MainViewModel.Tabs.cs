@@ -327,6 +327,7 @@ public partial class MainViewModel
         tab.ProfileSessionFactory = (dir, shell, customExe, customArgs) =>
             _shellProcessService.CreateSession(tab.Title, dir, shell, customExe, customArgs);
         tab.SessionFactory = (dir, shell) => _shellProcessService.CreateSession(tab.Title, dir, shell);
+        tab.KeybindingService = _keybindingService;
         tab.UpdateTheme(IsDarkTerminalTheme);
         tab.UpdateFontSize(_fontSizeService.TerminalFontSize);
     }
@@ -342,6 +343,7 @@ public partial class MainViewModel
         tab.RequestFolderPickerAsync = null;
         tab.ProfileSessionFactory = null;
         tab.SessionFactory = null;
+        tab.KeybindingService = Services.KeybindingService.Default;
     }
 
     private void OnTabUndockRequested(TerminalTabViewModel tab)

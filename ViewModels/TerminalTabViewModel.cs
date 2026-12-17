@@ -192,6 +192,11 @@ public partial class TerminalTabViewModel : ViewModelBase, IDisposable, ICoordin
     /// </summary>
     public ILocalizationService Loc { get; }
 
+    /// <summary>
+    /// Keybinding resolution service for this tab and its split panes.
+    /// </summary>
+    public IKeybindingService KeybindingService { get; set; } = Services.KeybindingService.Default;
+
     public void UpdateTheme(bool isDark)
     {
         IsDarkTerminalTheme = isDark;

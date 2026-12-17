@@ -28,6 +28,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
     private readonly IDispatcherService _dispatcherService;
     private readonly ITerminalModelFactory _terminalModelFactory;
     private readonly IPlatformService _platformService;
+    private readonly IKeybindingService _keybindingService;
     private readonly List<IDisposable> _ownedDisposables = [];
     internal IReadOnlyList<IDisposable> OwnedDisposables => _ownedDisposables;
     private int _tabCounter;
@@ -69,6 +70,11 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
     public IWindowCoordinatorService WindowCoordinator => _windowCoordinator;
 
     internal IPlatformService PlatformService => _platformService;
+
+    /// <summary>
+    /// Gets the keybinding resolution service managing custom keymaps and shell-type passthrough rules.
+    /// </summary>
+    public IKeybindingService KeybindingService => _keybindingService;
 
     /// <summary>
     /// Queries the native operating system keyboard state and updates the Caps Lock indicator.
@@ -254,7 +260,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
         bool isSatellite = false,
         IDispatcherService? dispatcherService = null,
         ITerminalModelFactory? terminalModelFactory = null,
-        IPlatformService? platformService = null)
+        IPlatformService? platformService = null,
+        IKeybindingService? keybindingService = null)
     {
         _initialDirectory = initialDirectory;
         _shellProcessService = shellProcessService ?? throw new ArgumentNullException(nameof(shellProcessService));
@@ -282,6 +289,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
         _dispatcherService = dispatcherService ?? UiServiceDefaults.DispatcherService;
         _terminalModelFactory = terminalModelFactory ?? UiServiceDefaults.TerminalModelFactory;
         _platformService = platformService ?? WindowsPlatformService.Instance;
+        _keybindingService = keybindingService ?? new KeybindingService();
         _isDarkAppTheme = _themeService.IsDarkAppTheme;
         _isDarkTerminalTheme = _themeService.IsDarkTerminalTheme;
         _currentLanguage = _localizationService.CurrentLanguage;

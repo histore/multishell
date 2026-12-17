@@ -6,7 +6,9 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
+using MultiShell.Models;
 using MultiShell.ViewModels;
+using SvcSystems.UI.Terminal;
 
 namespace MultiShell.Views;
 
@@ -82,10 +84,7 @@ public partial class MainWindow
 
         if (HistoryDrawer?.IsDrawerOpen == true)
         {
-            var isCtrlShiftDrawerToggle =
-                (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt)) == (KeyModifiers.Control | KeyModifiers.Shift) &&
-                e.Key is Key.H or Key.L or Key.P;
-            if (isCtrlShiftDrawerToggle && TryHandleCtrlShiftActionKeyDown(e))
+            if (TryDispatchDrawerToggleKeybinding(e))
             {
                 return;
             }
@@ -103,10 +102,149 @@ public partial class MainWindow
             return;
         }
 
-        if (TryHandleCtrlShiftActionKeyDown(e)) return;
-        if (TryHandleFunctionKeyDown(e)) return;
+        if (AvaloniaKeyGestureMapper.IsAltGrTextKey(e))
+        {
+            return;
+        }
 
-        TryHandleTabManagementKeyDown(e);
+        TryDispatchWindowKeybinding(e);
+    }
+
+    private bool TryDispatchDrawerToggleKeybinding(KeyEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return false;
+        var activeShellType = vm.SelectedTab?.ActivePane?.ShellType ?? vm.SelectedTab?.ShellType;
+        var isAltBuffer = vm.SelectedTab?.ActivePane?.TerminalModel.IsAlternateBufferActive ?? false;
+        var actionId = KeybindingRouter.ResolveAction(vm.KeybindingService, e, activeShellType, isPaneFocused: false, isAltBuffer);
+        if (actionId is not (KeybindingActions.DrawerHistoryCmd or KeybindingActions.DrawerHistoryDir or KeybindingActions.DrawerActions))
+        {
+            return false;
+        }
+
+        return TryExecuteWindowAction(vm, actionId, e);
+    }
+
+    private bool TryDispatchWindowKeybinding(KeyEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return false;
+
+        var isInsideTextBox = IsSourceInsideTextBox(e.Source);
+        var isPaneFocused = !isInsideTextBox && IsSourceInsideTerminalControl(e.Source);
+        var activeShellType = vm.SelectedTab?.ActivePane?.ShellType ?? vm.SelectedTab?.ShellType;
+        var isAltBuffer = vm.SelectedTab?.ActivePane?.TerminalModel.IsAlternateBufferActive ?? false;
+
+        var actionId = KeybindingRouter.ResolveAction(vm.KeybindingService, e, activeShellType, isPaneFocused, isAltBuffer);
+        if (actionId == null && !isInsideTextBox && !isPaneFocused &&
+            (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt)) == (KeyModifiers.Control | KeyModifiers.Shift))
+        {
+            var probeAction = KeybindingRouter.ResolveAction(vm.KeybindingService, e, activeShellType, isPaneFocused: true, isAltBuffer);
+            if (probeAction == KeybindingActions.TerminalPaste)
+            {
+                actionId = probeAction;
+            }
+        }
+
+        if (actionId == null) return false;
+
+        var definition = vm.KeybindingService.GetActionDefinition(actionId);
+        if (definition == null) return false;
+
+        if (definition.Scope == KeybindingScope.Terminal)
+        {
+            if (isPaneFocused || isInsideTextBox)
+            {
+                return false;
+            }
+
+            return actionId == KeybindingActions.TerminalPaste && TryHandleCtrlShiftPasteKeyDown(e);
+        }
+
+        if (isInsideTextBox)
+        {
+            if (actionId == KeybindingActions.TerminalCopy)
+            {
+                return false;
+            }
+
+            var hasCtrlOrAlt = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt)) != 0;
+            if (!hasCtrlOrAlt && !FunctionKeyRouting.IsFunctionKey(e.Key))
+            {
+                return false;
+            }
+        }
+
+        return TryExecuteWindowAction(vm, actionId, e);
+    }
+
+    private bool TryExecuteWindowAction(MainViewModel vm, string actionId, KeyEventArgs e)
+    {
+        switch (actionId)
+        {
+            case KeybindingActions.TabNew: vm.AddNewTab(); break;
+            case KeybindingActions.TabDuplicate: vm.DuplicateTab(); break;
+            case KeybindingActions.TabUndock: _ = vm.UndockTabAsync(); break;
+            case KeybindingActions.TabClosePaneOrTab: vm.CloseActivePaneOrTab(); break;
+            case KeybindingActions.TabRename:
+                if (vm.SelectedTab == null) return false;
+                vm.SelectedTab.StartRenaming();
+                break;
+            case KeybindingActions.TabSwitcherNext: vm.ShowTabSwitcher(forward: true, isKeyboardTriggered: true); break;
+            case KeybindingActions.TabSwitcherPrev: vm.ShowTabSwitcher(forward: false, isKeyboardTriggered: true); break;
+            case KeybindingActions.TabCycleNext: vm.CycleNextTab(); break;
+            case KeybindingActions.TabCyclePrev: vm.CyclePreviousTab(); break;
+            case KeybindingActions.TabMoveLeft: vm.MoveSelectedTab(-1); break;
+            case KeybindingActions.TabMoveRight: vm.MoveSelectedTab(1); break;
+            case KeybindingActions.TabSelectIndex1: vm.SelectTabByIndex(0); break;
+            case KeybindingActions.TabSelectIndex2: vm.SelectTabByIndex(1); break;
+            case KeybindingActions.TabSelectIndex3: vm.SelectTabByIndex(2); break;
+            case KeybindingActions.TabSelectIndex4: vm.SelectTabByIndex(3); break;
+            case KeybindingActions.TabSelectIndex5: vm.SelectTabByIndex(4); break;
+            case KeybindingActions.TabSelectIndex6: vm.SelectTabByIndex(5); break;
+            case KeybindingActions.TabSelectIndex7: vm.SelectTabByIndex(6); break;
+            case KeybindingActions.TabSelectIndex8: vm.SelectTabByIndex(7); break;
+            case KeybindingActions.TabSelectLast: vm.SelectTabByIndex(-1); break;
+
+            case KeybindingActions.PaneSplitRight: vm.SplitActiveTabRight(); break;
+            case KeybindingActions.PaneSplitDown: vm.SplitActiveTabDown(); break;
+            case KeybindingActions.PaneToggleZoom: vm.ToggleZoomActiveTab(); break;
+            case KeybindingActions.PaneFocusNext: vm.FocusNextPaneActiveTab(); break;
+            case KeybindingActions.PaneFocusPrev: vm.FocusPreviousPaneActiveTab(); break;
+
+            case KeybindingActions.TerminalCopy: return TryHandleCtrlShiftCopyKeyDown(e);
+            case KeybindingActions.TerminalPaste: return TryHandleCtrlShiftPasteKeyDown(e);
+            case KeybindingActions.TerminalClearBuffer:
+                if (vm.SelectedTab == null) return false;
+                vm.ClearActiveTabBuffer();
+                break;
+            case KeybindingActions.TerminalSearch:
+                if (vm.SelectedTab == null) return false;
+                vm.SelectedTab.OpenSearch();
+                break;
+            case KeybindingActions.TerminalSearchNext:
+                if (vm.SelectedTab == null || !(vm.SelectedTab.ActivePane?.IsSearchOpen ?? vm.SelectedTab.IsSearchOpen))
+                {
+                    return false;
+                }
+                vm.SelectedTab.SearchNext();
+                break;
+
+            case KeybindingActions.DrawerHistoryCmd: OpenOrToggleHistoryDrawer(0); break;
+            case KeybindingActions.DrawerHistoryDir: OpenOrToggleHistoryDrawer(1); break;
+            case KeybindingActions.DrawerActions: OpenOrToggleHistoryDrawer(2); break;
+            case KeybindingActions.DrawerPickFile: _ = PickAndInsertFileAsync(); break;
+            case KeybindingActions.DrawerPickFolder: _ = PickAndInsertFolderAsync(); break;
+            case KeybindingActions.DrawerOpenExplorer: OpenActiveTabInFileBrowser(); break;
+
+            case KeybindingActions.WindowHelp: ShowHelpModal(); break;
+            case KeybindingActions.WindowFontIncrease: vm.IncreaseTerminalFontSize(); break;
+            case KeybindingActions.WindowFontDecrease: vm.DecreaseTerminalFontSize(); break;
+            case KeybindingActions.WindowFontReset: vm.ResetTerminalFontSize(); break;
+
+            default: return false;
+        }
+
+        e.Handled = true;
+        return true;
     }
 
     private bool TryHandleTabSwitcherKeyDown(KeyEventArgs e)
@@ -136,51 +274,6 @@ public partial class MainWindow
 
         e.Handled = true;
         return true;
-    }
-
-    private bool TryHandleCtrlShiftActionKeyDown(KeyEventArgs e)
-    {
-        var isAlt = (e.KeyModifiers & KeyModifiers.Alt) != 0;
-        var isCtrlShift = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift)) == (KeyModifiers.Control | KeyModifiers.Shift);
-        if (isAlt || !isCtrlShift) return false;
-
-        switch (e.Key)
-        {
-            case Key.T:
-                if (DataContext is MainViewModel addTabVm) { addTabVm.AddNewTab(); e.Handled = true; return true; }
-                return false;
-            case Key.D:
-                if (DataContext is MainViewModel dupTabVm) { dupTabVm.DuplicateTab(); e.Handled = true; return true; }
-                return false;
-            case Key.U:
-                if (DataContext is MainViewModel undockTabVm) { _ = undockTabVm.UndockTabAsync(); e.Handled = true; return true; }
-                return false;
-            case Key.H: OpenOrToggleHistoryDrawer(0); e.Handled = true; return true;
-            case Key.L: OpenOrToggleHistoryDrawer(1); e.Handled = true; return true;
-            case Key.P: OpenOrToggleHistoryDrawer(2); e.Handled = true; return true;
-            case Key.O: _ = PickAndInsertFileAsync(); e.Handled = true; return true;
-            case Key.B: _ = PickAndInsertFolderAsync(); e.Handled = true; return true;
-            case Key.E: OpenActiveTabInFileBrowser(); e.Handled = true; return true;
-            case Key.F:
-                if (DataContext is MainViewModel searchVm && searchVm.SelectedTab != null)
-                {
-                    searchVm.SelectedTab.OpenSearch();
-                    e.Handled = true;
-                    return true;
-                }
-                return false;
-            case Key.K:
-                if (DataContext is MainViewModel clearVm && clearVm.SelectedTab != null)
-                {
-                    clearVm.ClearActiveTabBuffer();
-                    e.Handled = true;
-                    return true;
-                }
-                return false;
-            case Key.C: return TryHandleCtrlShiftCopyKeyDown(e);
-            case Key.V: return TryHandleCtrlShiftPasteKeyDown(e);
-            default: return false;
-        }
     }
 
     private bool TryHandleCtrlShiftCopyKeyDown(KeyEventArgs e)
@@ -235,40 +328,6 @@ public partial class MainWindow
         return false;
     }
 
-    private bool TryHandleFunctionKeyDown(KeyEventArgs e)
-    {
-        if (!FunctionKeyRouting.IsFunctionKey(e.Key)) return false;
-        if (!FunctionKeyRouting.ShouldInterceptFunctionKey(e.Key, e.KeyModifiers)) return true;
-
-        if (e.Key == Key.F1)
-        {
-            ShowHelpModal();
-            e.Handled = true;
-            return true;
-        }
-        if (e.Key == Key.F2 && DataContext is MainViewModel f2Vm && f2Vm.SelectedTab != null)
-        {
-            f2Vm.SelectedTab.StartRenaming();
-            e.Handled = true;
-            return true;
-        }
-        if (e.Key == Key.F3 && DataContext is MainViewModel f3Vm && f3Vm.SelectedTab != null &&
-            (f3Vm.SelectedTab.ActivePane?.IsSearchOpen ?? f3Vm.SelectedTab.IsSearchOpen))
-        {
-            f3Vm.SelectedTab.SearchNext();
-            e.Handled = true;
-            return true;
-        }
-        if (e.Key == Key.F4 && DataContext is MainViewModel f4Vm)
-        {
-            f4Vm.CloseActivePaneOrTab();
-            e.Handled = true;
-            return true;
-        }
-
-        return true;
-    }
-
     private bool TryHandleEscapeKeyDown()
     {
         if (DataContext is MainViewModel dvm && dvm.IsTabSwitcherOpen)
@@ -308,48 +367,6 @@ public partial class MainWindow
         return false;
     }
 
-    private void TryHandleTabManagementKeyDown(KeyEventArgs e)
-    {
-        if (IsAnyModalOpen()) return;
-        if (DataContext is not MainViewModel vm) return;
-
-        var isAlt = (e.KeyModifiers & KeyModifiers.Alt) != 0;
-        var isCtrl = (e.KeyModifiers & KeyModifiers.Control) != 0 && !isAlt;
-        var isShift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-        if (!isCtrl) return;
-
-        if (isShift)
-        {
-            if (e.Key == Key.PageUp) { vm.MoveSelectedTab(-1); e.Handled = true; return; }
-            if (e.Key == Key.PageDown) { vm.MoveSelectedTab(1); e.Handled = true; return; }
-            if (e.Key is Key.W or Key.F4) { vm.CloseActivePaneOrTab(); e.Handled = true; return; }
-            if (e.Key == Key.Tab) { vm.ShowTabSwitcher(forward: false, isKeyboardTriggered: true); e.Handled = true; }
-            return;
-        }
-
-        if (TryHandleCtrlTabShortcut(vm, e.Key))
-        {
-            e.Handled = true;
-        }
-    }
-
-    private static bool TryHandleCtrlTabShortcut(MainViewModel vm, Key key)
-    {
-        switch (key)
-        {
-            case Key.Tab: vm.ShowTabSwitcher(forward: true, isKeyboardTriggered: true); return true;
-            case Key.PageUp: vm.CyclePreviousTab(); return true;
-            case Key.PageDown: vm.CycleNextTab(); return true;
-            case >= Key.D1 and <= Key.D8: vm.SelectTabByIndex(key - Key.D1); return true;
-            case >= Key.NumPad1 and <= Key.NumPad8: vm.SelectTabByIndex(key - Key.NumPad1); return true;
-            case Key.D9 or Key.NumPad9: vm.SelectTabByIndex(-1); return true;
-            case Key.OemPlus or Key.Add: vm.IncreaseTerminalFontSize(); return true;
-            case Key.OemMinus or Key.Subtract: vm.DecreaseTerminalFontSize(); return true;
-            case Key.D0 or Key.NumPad0: vm.ResetTerminalFontSize(); return true;
-            default: return false;
-        }
-    }
-
     private void OnWindowKeyUp(object? sender, KeyEventArgs e)
     {
         if (DataContext is MainViewModel vm && vm.IsTabSwitcherOpen && vm.TabSwitcherIsKeyboardTriggered)
@@ -367,6 +384,11 @@ public partial class MainWindow
     private static bool IsSourceInsideTextBox(object? source)
     {
         return source is Visual visual && (visual is TextBox || visual.FindAncestorOfType<TextBox>() != null);
+    }
+
+    private static bool IsSourceInsideTerminalControl(object? source)
+    {
+        return source is Visual visual && (visual is TerminalControl || visual.FindAncestorOfType<TerminalControl>() != null);
     }
 
     private async Task PickAndInsertFileAsync()
