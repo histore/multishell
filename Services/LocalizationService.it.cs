@@ -92,7 +92,7 @@ public partial class LocalizationService
         ["Help_Hist_Commands"] = "Attiva cronologia comandi (▲/▼, Invio)",
         ["Help_Hist_Directories"] = "Attiva cronologia directory (▲/▼, Invio)",
         ["Help_Hist_Global"] = "Attiva cronologia globale (▲/▼, Invio)",
-        ["Help_Search_Terminal"] = "Apri/chiudi ricerca nel terminale (Ctrl+Shift+F / Ctrl+Shift+F3, Esc)",
+        ["Help_Search_Terminal"] = "Apri/chiudi ricerca nel terminale (Ctrl+Shift+F, Esc)",
         ["Help_Search_Next"] = "Vai al risultato di ricerca successivo nel terminale",
         ["Help_Pick_File"] = "Seleziona file e inserisci percorso (Ctrl+Shift+O)",
         ["Help_Pick_Folder"] = "Seleziona cartella e inserisci percorso (Ctrl+Shift+B)",

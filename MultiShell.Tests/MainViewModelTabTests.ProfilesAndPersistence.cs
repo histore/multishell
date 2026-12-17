@@ -612,5 +612,50 @@ public partial class MainViewModelTabTests
             if (File.Exists(tempPath)) File.Delete(tempPath);
         }
     }
+
+    [Fact]
+    public async Task DuplicateTab_FromCustomProfile_PreservesCustomExecutableAndArguments()
+    {
+        var tempPath = Path.Combine(Path.GetTempPath(), $"multishell_custom_dup_{Guid.NewGuid():N}.json");
+        try
+        {
+            using var profileService = new TerminalProfileService(tempPath);
+            var customProfile = new TerminalProfile(
+                Guid.NewGuid(),
+                "Git Bash",
+                @"C:\Program Files\Git\bin\bash.exe",
+                Arguments: "--login -i",
+                WorkingDirectory: @"C:\projekte",
+                IconTag: "SH",
+                ShellType: ShellType.CMD,
+                IsBuiltIn: false);
+            await profileService.AddProfileAsync(customProfile);
+
+            var processService = new FakePowerShellProcessService();
+            var persistenceService = new FakeTabStatePersistenceService();
+            using var mainVm = new MainViewModel(
+                processService,
+                persistenceService,
+                new ThemeService(),
+                new LocalizationService(),
+                new FontSizeService(),
+                terminalProfileService: profileService);
+
+            var customProfileVm = mainVm.Profiles.First(p => p.Id == customProfile.Id);
+            mainVm.AddNewTabWithProfile(customProfileVm);
+            Assert.Equal(@"C:\Program Files\Git\bin\bash.exe", processService.CreatedSessions[^1].CustomExecutable);
+            Assert.Equal("--login -i", processService.CreatedSessions[^1].CustomArguments);
+
+            mainVm.DuplicateTab();
+            var duplicatedSession = processService.CreatedSessions[^1];
+            Assert.Equal(@"C:\Program Files\Git\bin\bash.exe", duplicatedSession.CustomExecutable);
+            Assert.Equal("--login -i", duplicatedSession.CustomArguments);
+            Assert.Equal(ShellType.CMD, duplicatedSession.ShellType);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+        }
+    }
 }
 

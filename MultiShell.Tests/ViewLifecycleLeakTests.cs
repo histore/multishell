@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using MultiShell.Models;
 using MultiShell.Services;
@@ -109,6 +111,47 @@ public class ViewLifecycleLeakTests
             {
                 hostWindow.Close();
             }
+        });
+    }
+
+    [Theory]
+    [InlineData(KeyModifiers.Control)]
+    [InlineData(KeyModifiers.Alt)]
+    [InlineData(KeyModifiers.Control | KeyModifiers.Shift)]
+    public async Task TerminalPaneView_F6WithControlOrAlt_PassesThroughWithoutSwitchingPane(KeyModifiers modifiers)
+    {
+        await HeadlessTestSession.DispatchAsync(() =>
+        {
+            using var tab = new TerminalTabViewModel(new StubSession());
+            var firstPane = tab.ActivePane;
+            var secondPane = tab.SplitPane(firstPane, PaneSplitDirection.Vertical, new StubSession());
+            Assert.Same(secondPane, tab.ActivePane);
+
+            var view = new TerminalPaneView { DataContext = secondPane };
+            var onKeyDown = typeof(TerminalPaneView).GetMethod("OnTerminalKeyDown", BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.NotNull(onKeyDown);
+
+            var modifiedF6 = new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.F6,
+                KeyModifiers = modifiers
+            };
+            onKeyDown!.Invoke(view, new object[] { view, modifiedF6 });
+
+            Assert.False(modifiedF6.Handled);
+            Assert.Same(secondPane, tab.ActivePane);
+
+            var plainF6 = new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.F6,
+                KeyModifiers = KeyModifiers.None
+            };
+            onKeyDown.Invoke(view, new object[] { view, plainF6 });
+
+            Assert.True(plainF6.Handled);
+            Assert.Same(firstPane, tab.ActivePane);
         });
     }
 }

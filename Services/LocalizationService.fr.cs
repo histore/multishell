@@ -92,7 +92,7 @@ public partial class LocalizationService
         ["Help_Hist_Commands"] = "Afficher/Masquer l'historique des commandes (▲/▼, Entrée)",
         ["Help_Hist_Directories"] = "Afficher/Masquer l'historique des répertoires (▲/▼, Entrée)",
         ["Help_Hist_Global"] = "Afficher/Masquer l'historique global (▲/▼, Entrée)",
-        ["Help_Search_Terminal"] = "Ouvrir/fermer la recherche dans le terminal (Ctrl+Maj+F / Ctrl+Maj+F3, Échap)",
+        ["Help_Search_Terminal"] = "Ouvrir/fermer la recherche dans le terminal (Ctrl+Maj+F, Échap)",
         ["Help_Search_Next"] = "Aller au résultat de recherche suivant dans le terminal",
         ["Help_Pick_File"] = "Sélectionner un fichier et insérer le chemin (Ctrl+Maj+O)",
         ["Help_Pick_Folder"] = "Sélectionner un dossier et insérer le chemin (Ctrl+Maj+B)",

@@ -92,7 +92,7 @@ public partial class LocalizationService
         ["Help_Hist_Commands"] = "Befehlsverlauf öffnen/schließen (▲/▼, Enter)",
         ["Help_Hist_Directories"] = "Verzeichnisverlauf öffnen/schließen (▲/▼, Enter)",
         ["Help_Hist_Global"] = "Globalen Verlauf öffnen/schließen (▲/▼, Enter)",
-        ["Help_Search_Terminal"] = "Terminal-Textsuche öffnen/schließen (Strg+Umschalt+F / Strg+Umschalt+F3, Esc)",
+        ["Help_Search_Terminal"] = "Terminal-Textsuche öffnen/schließen (Strg+Umschalt+F, Esc)",
         ["Help_Search_Next"] = "Zum nächsten Suchtreffer im Terminal springen",
         ["Help_Pick_File"] = "Datei auswählen und Pfad einfügen (Strg+Umschalt+O)",
         ["Help_Pick_Folder"] = "Ordner auswählen und Pfad einfügen (Strg+Umschalt+B)",

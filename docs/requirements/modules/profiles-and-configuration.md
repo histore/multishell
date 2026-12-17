@@ -108,15 +108,18 @@ This document defines the functional and non-functional requirements specific to
 - **Target Release**: `v1.3.0`
 
 #### User Story
-> **As a** user accustomed to specific keybindings from other terminals or text editors,  
-> **I want** to customize keyboard shortcuts via a user-editable `keybindings.json` configuration file or in Settings,  
-> **so that** all application shortcuts (tab navigation, split panes, search, palette, zoom) can be remapped without source code changes.
+> **As a** user accustomed to specific keybindings or TUI/shell shortcuts that collide with MultiShell defaults,  
+> **I want** to customize keyboard shortcuts and configure per-shell-type `Passthrough` bypasses via a user-editable `keybindings.json` configuration file or in Settings,  
+> **so that** application shortcuts can be remapped or selectively passed through to the active shell without source code changes.
 
 #### Acceptance Criteria (Given-When-Then)
-- [ ] **AC-1**: **Given** default keybindings, **When** a user defines custom key mappings in `keybindings.json`, **Then** MultiShell overrides default keybindings on startup or hot reload.
-- [ ] **AC-2**: **When** conflicting key combinations are detected, **Then** the settings UI displays a conflict warning and falls back safely to default.
+- [ ] **AC-1**: **Given** default keybindings, **When** a user defines global or shell-type-specific (`1..N` `ShellType`) overrides in `keybindings.json` or the Keybinding Editor, **Then** MultiShell applies the resolved overrides dynamically per active pane without breaking `AltGr`, modal dialogs, or focused text inputs.
+- [ ] **AC-2**: **When** a user configures `Passthrough` for an action or a specific `TargetGesture` within a `ShellType` scope (e.g. `Ctrl+V` in `WSL`), **Then** matching keystrokes pass through unaltered to ConPTY while unaffected gestures and other shell types retain their bindings.
+- [ ] **AC-3**: **When** conflicting key combinations within the same scope or layout-risky gestures (such as `Ctrl+Alt+<Key>`) are configured, **Then** the Settings UI displays a clear warning/conflict resolution and falls back safely to defaults on invalid JSON.
+- [ ] **AC-4**: **When** shortcuts are customized or passed through, **Then** Help (`HelpModalView`), `SettingsMenuButton`, and context menus reflect the effective bindings dynamically across all supported languages.
 
 #### Traceability & Verification
+- **Feature Concept**: [`FEAT-SET-002`](../../features/FEAT-SET-002-custom-keybindings-and-collision-bypass.md) (`APPROVED`)
 - **Architecture Contract**: `docs/architecture/modules/profiles-and-configuration.md`
 
 ---

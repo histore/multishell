@@ -173,7 +173,7 @@ public partial class TerminalPaneView
             return true;
         }
 
-        if (e.Key == Key.F6)
+        if (e.Key == Key.F6 && !isCtrl && !isAlt)
         {
             if (isShift) vm.Tab.FocusPreviousPane();
             else vm.Tab.FocusNextPane();

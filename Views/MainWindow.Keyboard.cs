@@ -15,20 +15,19 @@ public partial class MainWindow
     private bool IsAnyModalOpen()
         => HelpModal?.IsVisible == true || AboutModal?.IsVisible == true || ProfilesModal?.IsVisible == true || CloseConfirmModal?.IsVisible == true;
 
-    private static bool IsWindowKeyBindingGesture(KeyEventArgs e)
+    internal static bool IsWindowKeyBindingGesture(KeyEventArgs e)
     {
         var isAlt = (e.KeyModifiers & KeyModifiers.Alt) != 0;
-        var isCtrlShift = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift)) == (KeyModifiers.Control | KeyModifiers.Shift);
-        if (!isAlt && isCtrlShift && e.Key is Key.T or Key.D or Key.U or Key.W or Key.F4 or Key.K)
-        {
-            return true;
-        }
-        var isAltShift = (e.KeyModifiers & (KeyModifiers.Alt | KeyModifiers.Shift)) == (KeyModifiers.Alt | KeyModifiers.Shift);
-        if (isAltShift && e.Key is Key.Right or Key.V or Key.Down or Key.H or Key.Z)
-        {
-            return true;
-        }
         var isCtrl = (e.KeyModifiers & KeyModifiers.Control) != 0;
+        var isShift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+        if (!isAlt && isCtrl && isShift && e.Key is Key.T or Key.D or Key.U or Key.W or Key.F4 or Key.K)
+        {
+            return true;
+        }
+        if (!isCtrl && isAlt && isShift && e.Key is Key.Right or Key.V or Key.Down or Key.H or Key.Z)
+        {
+            return true;
+        }
         return !isCtrl && !isAlt && e.Key == Key.F6;
     }
 

@@ -109,7 +109,23 @@ public partial class MainViewModel
 
     public void AddNewTabWithDirectory(string? workingDirectory, ShellType shellType = ShellType.PowerShell, int? insertIndex = null)
     {
-        var newTab = CreateNewTab(workingDirectory, shellType);
+        AddNewTabCore(workingDirectory, shellType, insertIndex);
+    }
+
+    private void AddNewTabCore(
+        string? workingDirectory,
+        ShellType shellType,
+        int? insertIndex = null,
+        string? customExecutableOverride = null,
+        string? customArgumentsOverride = null,
+        bool hasExplicitLaunchOverrides = false)
+    {
+        var newTab = CreateNewTab(
+            workingDirectory,
+            shellType,
+            customExecutableOverride,
+            customArgumentsOverride,
+            hasExplicitLaunchOverrides);
         RegisterTabEvents(newTab);
         if (insertIndex.HasValue && insertIndex.Value >= 0 && insertIndex.Value <= Tabs.Count)
         {
@@ -176,12 +192,22 @@ public partial class MainViewModel
         return (targetDir, customExe, customArgs);
     }
 
-    private TerminalTabViewModel CreateNewTab(string? workingDirectory = null, ShellType shellType = ShellType.PowerShell)
+    private TerminalTabViewModel CreateNewTab(
+        string? workingDirectory = null,
+        ShellType shellType = ShellType.PowerShell,
+        string? customExecutableOverride = null,
+        string? customArgumentsOverride = null,
+        bool hasExplicitLaunchOverrides = false)
     {
         int nextId = ++_tabCounter;
         var title = GetDefaultTitle(shellType, nextId);
 
         var (targetDir, customExe, customArgs) = ResolveProfileLaunchParameters(shellType, workingDirectory);
+        if (hasExplicitLaunchOverrides)
+        {
+            customExe = customExecutableOverride;
+            customArgs = customArgumentsOverride;
+        }
         var session = _shellProcessService.CreateSession(title, targetDir, shellType, customExe, customArgs);
 
         var tab = new TerminalTabViewModel(session, pathCommandHistoryService: _pathCommandHistoryService, directoryHistoryService: _directoryHistoryService, localizationService: _localizationService, dispatcherService: _dispatcherService, terminalModelFactory: _terminalModelFactory);
@@ -204,8 +230,17 @@ public partial class MainViewModel
 
         int targetIndex = Tabs.IndexOf(targetTab);
         int insertIndex = targetIndex >= 0 ? targetIndex + 1 : Tabs.Count;
+        var sourceSession = targetTab.ActiveSession;
+        bool hasExplicitOverrides = !string.IsNullOrWhiteSpace(sourceSession.CustomExecutable) ||
+                                    !string.IsNullOrWhiteSpace(sourceSession.CustomArguments);
 
-        AddNewTabWithDirectory(targetTab.WorkingDirectory, targetTab.ShellType, insertIndex);
+        AddNewTabCore(
+            targetTab.WorkingDirectory,
+            targetTab.ShellType,
+            insertIndex,
+            sourceSession.CustomExecutable,
+            sourceSession.CustomArguments,
+            hasExplicitOverrides);
     }
 
     [RelayCommand]

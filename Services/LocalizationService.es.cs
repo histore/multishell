@@ -92,7 +92,7 @@ public partial class LocalizationService
         ["Help_Hist_Commands"] = "Alternar historial de comandos (▲/▼, Enter)",
         ["Help_Hist_Directories"] = "Alternar historial de directorios (▲/▼, Enter)",
         ["Help_Hist_Global"] = "Alternar historial global (▲/▼, Enter)",
-        ["Help_Search_Terminal"] = "Abrir/cerrar búsqueda en la terminal (Ctrl+Mayús+F / Ctrl+Mayús+F3, Esc)",
+        ["Help_Search_Terminal"] = "Abrir/cerrar búsqueda en la terminal (Ctrl+Mayús+F, Esc)",
         ["Help_Search_Next"] = "Ir al siguiente resultado de búsqueda en el terminal",
         ["Help_Pick_File"] = "Seleccionar archivo e insertar ruta (Ctrl+Mayús+O)",
         ["Help_Pick_Folder"] = "Seleccionar carpeta e insertar ruta (Ctrl+Mayús+B)",

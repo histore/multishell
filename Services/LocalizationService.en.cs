@@ -92,7 +92,7 @@ public partial class LocalizationService
         ["Help_Hist_Commands"] = "Toggle command history drawer (▲/▼, Enter)",
         ["Help_Hist_Directories"] = "Toggle directory history drawer (▲/▼, Enter)",
         ["Help_Hist_Global"] = "Toggle global history drawer (▲/▼, Enter)",
-        ["Help_Search_Terminal"] = "Open/close in-terminal search (Ctrl+Shift+F / Ctrl+Shift+F3, Esc)",
+        ["Help_Search_Terminal"] = "Open/close in-terminal search (Ctrl+Shift+F, Esc)",
         ["Help_Search_Next"] = "Jump to next search match in terminal",
         ["Help_Pick_File"] = "Select file and insert path (Ctrl+Shift+O)",
         ["Help_Pick_Folder"] = "Select folder and insert path (Ctrl+Shift+B)",
