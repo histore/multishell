@@ -41,13 +41,12 @@ public partial class MainWindow
     {
         if (CloseConfirmModal?.IsVisible == true)
         {
-            if (e.Key == Key.Escape && TryHandleEscapeKeyDown())
+            if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None && TryHandleEscapeKeyDown())
             {
                 e.Handled = true;
                 return;
             }
-            if (IsWindowKeyBindingGesture(e) ||
-                e.Source is not Visual confirmVisual ||
+            if (e.Source is not Visual confirmVisual ||
                 !CloseConfirmModal.IsVisualAncestorOf(confirmVisual))
             {
                 e.Handled = true;
@@ -65,19 +64,32 @@ public partial class MainWindow
         if (TryHandleActiveTabRenameKeyDown(e)) return;
         if (DataContext is MainViewModel renameCheckVm && renameCheckVm.SelectedTab?.IsRenaming == true)
         {
-            if (IsWindowKeyBindingGesture(e)) e.Handled = true;
             return;
         }
 
         if (IsAnyModalOpen())
         {
-            if (e.Key == Key.Escape && TryHandleEscapeKeyDown())
+            if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None && TryHandleEscapeKeyDown())
             {
                 e.Handled = true;
                 return;
             }
-            if (IsWindowKeyBindingGesture(e) ||
-                HelpModal?.IsVisible == true ||
+
+            if (KeybindingsModal?.IsVisible == true && DataContext is MainViewModel kbVm && kbVm.IsCapturingKeybinding)
+            {
+                if (e.Source is not Visual kbCaptureVisual || !KeybindingsModal.IsVisualAncestorOf(kbCaptureVisual))
+                {
+                    if (!AvaloniaKeyGestureMapper.IsModifierKey(e.Key))
+                    {
+                        var captured = AvaloniaKeyGestureMapper.FromKeyEventArgs(e);
+                        Dialogs.KeybindingsModalView.HandleCapturedGesture(kbVm, captured);
+                    }
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            if (HelpModal?.IsVisible == true ||
                 AboutModal?.IsVisible == true ||
                 (ProfilesModal?.IsVisible == true && (e.Source is not Visual sourceVisual || !ProfilesModal.IsVisualAncestorOf(sourceVisual))) ||
                 (KeybindingsModal?.IsVisible == true && (e.Source is not Visual kbVisual || !KeybindingsModal.IsVisualAncestorOf(kbVisual))))
@@ -94,14 +106,11 @@ public partial class MainWindow
                 return;
             }
 
-            if (!HistoryDrawer.HandleKeyDown(e) && IsWindowKeyBindingGesture(e))
-            {
-                e.Handled = true;
-            }
+            HistoryDrawer.HandleKeyDown(e);
             return;
         }
 
-        if (e.Key == Key.Escape && TryHandleEscapeKeyDown())
+        if (e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None && TryHandleEscapeKeyDown())
         {
             e.Handled = true;
             return;
@@ -140,7 +149,8 @@ public partial class MainWindow
 
         var actionId = KeybindingRouter.ResolveAction(vm.KeybindingService, e, activeShellType, isPaneFocused, isAltBuffer);
         if (actionId == null && !isInsideTextBox && !isPaneFocused &&
-            (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt)) == (KeyModifiers.Control | KeyModifiers.Shift))
+            ((e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt)) != 0 ||
+             (e.KeyModifiers == KeyModifiers.Shift && e.Key == Key.Insert)))
         {
             var probeAction = KeybindingRouter.ResolveAction(vm.KeybindingService, e, activeShellType, isPaneFocused: true, isAltBuffer);
             if (probeAction == KeybindingActions.TerminalPaste)
@@ -166,7 +176,7 @@ public partial class MainWindow
 
         if (isInsideTextBox)
         {
-            if (actionId == KeybindingActions.TerminalCopy)
+            if (actionId == KeybindingActions.TerminalCopy || IsStandardTextBoxEditingGesture(e))
             {
                 return false;
             }
@@ -406,6 +416,23 @@ public partial class MainWindow
     private static bool IsSourceInsideTextBox(object? source)
     {
         return source is Visual visual && (visual is TextBox || visual.FindAncestorOfType<TextBox>() != null);
+    }
+
+    private static bool IsStandardTextBoxEditingGesture(KeyEventArgs e)
+    {
+        var modifiers = e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt);
+        if (modifiers == KeyModifiers.Control)
+        {
+            return e.Key is Key.A or Key.C or Key.V or Key.X or Key.Z or Key.Y
+                or Key.Insert or Key.Back or Key.Delete or Key.Home or Key.End or Key.Left or Key.Right;
+        }
+
+        if (modifiers == (KeyModifiers.Control | KeyModifiers.Shift))
+        {
+            return e.Key is Key.Left or Key.Right or Key.Home or Key.End or Key.Z;
+        }
+
+        return modifiers == KeyModifiers.Shift && e.Key is Key.Insert or Key.Delete;
     }
 
     private static bool IsSourceInsideTerminalControl(object? source)

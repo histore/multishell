@@ -230,7 +230,7 @@ public partial class MainViewModel
             return passthroughLabel;
         }
 
-        return parts.Count <= 4
+        return parts.Count <= 6
             ? string.Join(" / ", parts)
             : $"{parts[0]} … {parts[^1]}";
     }
@@ -388,14 +388,12 @@ public partial class MainViewModel
         // Unbind/passthrough the conflicting gesture from the displaced actions in the same scope
         foreach (var displacedId in _pendingConflictingActionIds)
         {
-            list = UpsertOverrideInList(
+            list = DisplaceGestureFromActionInScope(
                 list,
-                new KeybindingOverride(
-                    displacedId,
-                    KeybindingBehavior.Passthrough,
-                    TargetGesture: _pendingConflictGesture,
-                    ShellTypes: _pendingConflictScopeShells,
-                    OnlyWhenAlternateBuffer: _pendingConflictAltBuffer));
+                displacedId,
+                _pendingConflictGesture,
+                _pendingConflictScopeShells,
+                _pendingConflictAltBuffer);
         }
 
         CancelPendingConflict();
@@ -447,13 +445,41 @@ public partial class MainViewModel
             return;
         }
 
-        var current = _keybindingService.GetOverrides().ToList();
-        current.RemoveAll(ov =>
-            string.Equals(ov.ActionId, item.ActionId, StringComparison.OrdinalIgnoreCase) &&
-            ScopesEqual(ov.ShellTypes, targetShells) &&
-            ov.OnlyWhenAlternateBuffer == OnlyWhenAlternateBuffer);
+        var current = _keybindingService.GetOverrides();
+        var updated = new List<KeybindingOverride>(current.Count);
 
-        await CommitOverridesAsync(current, cancellationToken);
+        foreach (var ov in current)
+        {
+            if (!string.Equals(ov.ActionId, item.ActionId, StringComparison.OrdinalIgnoreCase) ||
+                ov.OnlyWhenAlternateBuffer != OnlyWhenAlternateBuffer)
+            {
+                updated.Add(ov);
+                continue;
+            }
+
+            if (targetShells == null)
+            {
+                if (ov.ShellTypes is { Count: > 0 })
+                {
+                    updated.Add(ov);
+                }
+                continue;
+            }
+
+            if (ov.ShellTypes is not { Count: > 0 })
+            {
+                updated.Add(ov);
+                continue;
+            }
+
+            var remainingShells = ov.ShellTypes.Where(s => !targetShells.Contains(s)).ToList();
+            if (remainingShells.Count > 0)
+            {
+                updated.Add(ov with { ShellTypes = remainingShells });
+            }
+        }
+
+        await CommitOverridesAsync(updated, cancellationToken);
     }
 
     [RelayCommand]
@@ -513,6 +539,60 @@ public partial class MainViewModel
                 OnlyWhenAlternateBuffer: onlyWhenAltBuffer));
     }
 
+    private static List<KeybindingOverride> DisplaceGestureFromActionInScope(
+        List<KeybindingOverride> list,
+        string displacedActionId,
+        KeyGestureSpec gesture,
+        List<ShellType>? scopeShells,
+        bool altBufferOnly)
+    {
+        var result = new List<KeybindingOverride>(list.Count + 1);
+        bool updatedExistingBind = false;
+
+        foreach (var ov in list)
+        {
+            if (string.Equals(ov.ActionId, displacedActionId, StringComparison.OrdinalIgnoreCase) &&
+                ScopesEqual(ov.ShellTypes, scopeShells) &&
+                ov.OnlyWhenAlternateBuffer == altBufferOnly &&
+                ov.Behavior == KeybindingBehavior.Bind &&
+                ov.Gestures != null)
+            {
+                var remaining = ov.Gestures.Where(g => !g.Equals(gesture)).ToList();
+                updatedExistingBind = true;
+                if (remaining.Count > 0)
+                {
+                    result.Add(ov with { Gestures = remaining });
+                }
+                else
+                {
+                    result.Add(new KeybindingOverride(
+                        displacedActionId,
+                        KeybindingBehavior.Passthrough,
+                        TargetGesture: null,
+                        ShellTypes: scopeShells,
+                        OnlyWhenAlternateBuffer: altBufferOnly));
+                }
+                continue;
+            }
+
+            result.Add(ov);
+        }
+
+        if (!updatedExistingBind)
+        {
+            result = UpsertOverrideInList(
+                result,
+                new KeybindingOverride(
+                    displacedActionId,
+                    KeybindingBehavior.Passthrough,
+                    TargetGesture: gesture,
+                    ShellTypes: scopeShells,
+                    OnlyWhenAlternateBuffer: altBufferOnly));
+        }
+
+        return result;
+    }
+
     private static List<KeybindingOverride> UpsertOverrideInList(List<KeybindingOverride> list, KeybindingOverride newOverride)
     {
         var result = new List<KeybindingOverride>(list);
@@ -554,8 +634,9 @@ public partial class MainViewModel
             ScopeSelectionError = string.Empty;
         }
 
-        ShellType? previewShell = targetShells is { Count: > 0 } ? targetShells[0] : null;
-        var previewContext = new KeybindingContext(previewShell, IsPaneFocused: true, IsAlternateBufferActive: OnlyWhenAlternateBuffer);
+        var previewContexts = targetShells is { Count: > 0 }
+            ? targetShells.Select(s => (Shell: (ShellType?)s, Context: new KeybindingContext(s, IsPaneFocused: true, IsAlternateBufferActive: OnlyWhenAlternateBuffer))).ToList()
+            : [(Shell: (ShellType?)null, Context: new KeybindingContext(null, IsPaneFocused: true, IsAlternateBufferActive: OnlyWhenAlternateBuffer))];
         var overrides = _keybindingService.GetOverrides();
         var analysis = _keybindingService.AnalyzeConflicts();
         var passthroughLabel = _localizationService["Keybindings_Passthrough_Badge"];
@@ -580,11 +661,22 @@ public partial class MainViewModel
                 continue;
             }
 
-            bool isPassthrough = _keybindingService.IsPassthrough(def.ActionId, previewContext);
-            var effectiveText = KeyGestureFormatter.FormatActionGestures(_keybindingService, def.ActionId, previewContext, passthroughLabel);
+            var resolvedPreviews = previewContexts
+                .Select(p => (
+                    p.Shell,
+                    IsPassthrough: _keybindingService.IsPassthrough(def.ActionId, p.Context),
+                    Text: KeyGestureFormatter.FormatActionGestures(_keybindingService, def.ActionId, p.Context, passthroughLabel)))
+                .ToList();
+
+            bool isPassthrough = resolvedPreviews.All(p => p.IsPassthrough);
+            var distinctTexts = resolvedPreviews.Select(p => p.Text).Distinct(StringComparer.Ordinal).ToList();
+            var effectiveText = distinctTexts.Count == 1
+                ? distinctTexts[0]
+                : string.Join(" | ", resolvedPreviews.Select(p => $"{p.Shell}: {p.Text}"));
 
             var matchingOverrides = overrides
                 .Where(ov => string.Equals(ov.ActionId, def.ActionId, StringComparison.OrdinalIgnoreCase) &&
+                             ov.OnlyWhenAlternateBuffer == OnlyWhenAlternateBuffer &&
                              (targetShells == null
                                  ? (ov.ShellTypes == null || ov.ShellTypes.Count == 0)
                                  : (ov.ShellTypes != null && targetShells.Any(s => ov.ShellTypes.Contains(s)))))
@@ -658,7 +750,7 @@ public partial class MainViewModel
     {
         var baseScope = shells is { Count: > 0 }
             ? string.Join(", ", shells)
-            : "Global";
+            : _localizationService["Keybindings_Scope_GlobalBadge"];
         return altBufferOnly
             ? $"{baseScope} ({_localizationService["Keybindings_Scope_AltBufferBadge"]})"
             : baseScope;

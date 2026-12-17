@@ -258,6 +258,7 @@ public partial class LocalizationService
         ["Keybindings_Capture_Prompt"] = "Taste drücken… (Esc)",
         ["Keybindings_Passthrough_Badge"] = "Durchgereicht",
         ["Keybindings_Scope_DefaultBadge"] = "Standard",
+        ["Keybindings_Scope_GlobalBadge"] = "Global",
         ["Keybindings_Scope_AltBufferBadge"] = "Alt-Buffer",
         ["Keybindings_Conflict_Format"] = "Bereits belegt durch „{0}“ im Scope {1}.",
         ["Keybindings_Warning_AltGr"] = "Hinweis: Strg+Alt+<Taste> kann auf internationalen Tastaturen mit AltGr kollidieren.",

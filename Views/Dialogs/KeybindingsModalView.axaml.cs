@@ -1,6 +1,10 @@
+using System;
+using System.IO;
+using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using MultiShell.Models;
 using MultiShell.ViewModels;
 
 namespace MultiShell.Views.Dialogs;
@@ -25,6 +29,18 @@ public partial class KeybindingsModalView : UserControl
         AddHandler(InputElement.KeyDownEvent, OnModalKeyDown, RoutingStrategies.Tunnel);
     }
 
+    internal static async void HandleCapturedGesture(MainViewModel vm, KeyGestureSpec captured)
+    {
+        try
+        {
+            await vm.HandleCapturedKeyGestureAsync(captured);
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or ObjectDisposedException or InvalidOperationException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[KeybindingsModalView.HandleCapturedGesture] Failed: {ex.Message}");
+        }
+    }
+
     private void OnModalKeyDown(object? sender, KeyEventArgs e)
     {
         if (DataContext is not MainViewModel vm || !vm.IsCapturingKeybinding)
@@ -46,7 +62,7 @@ public partial class KeybindingsModalView : UserControl
         }
 
         var captured = AvaloniaKeyGestureMapper.FromKeyEventArgs(e);
-        _ = vm.HandleCapturedKeyGestureAsync(captured);
+        HandleCapturedGesture(vm, captured);
         e.Handled = true;
     }
 }

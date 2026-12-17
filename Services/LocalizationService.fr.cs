@@ -258,6 +258,7 @@ public partial class LocalizationService
         ["Keybindings_Capture_Prompt"] = "Appuyez sur une touche… (Échap)",
         ["Keybindings_Passthrough_Badge"] = "Transmis",
         ["Keybindings_Scope_DefaultBadge"] = "Par défaut",
+        ["Keybindings_Scope_GlobalBadge"] = "Global",
         ["Keybindings_Scope_AltBufferBadge"] = "Alt-Buffer",
         ["Keybindings_Conflict_Format"] = "Déjà assigné à « {0} » dans la portée {1}.",
         ["Keybindings_Warning_AltGr"] = "Attention : Ctrl+Alt+<Touche> peut entrer en conflit avec AltGr sur les claviers internationaux.",

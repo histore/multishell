@@ -119,6 +119,7 @@ public partial class MainWindow : Window
                 if (DataContext is MainViewModel vm)
                 {
                     vm.OpenKeybindingsModal();
+                    KeybindingsModal?.Focus();
                 }
             };
             SettingsMenuBtn.HelpRequested += ShowHelpModal;
@@ -238,6 +239,17 @@ public partial class MainWindow : Window
         {
             ScrollSelectedTabIntoView();
             FocusActiveTerminal();
+        }
+        else if (args.PropertyName == nameof(MainViewModel.IsKeybindingsModalOpen) && DataContext is MainViewModel modalVm)
+        {
+            if (modalVm.IsKeybindingsModalOpen)
+            {
+                Dispatcher.UIThread.Post(() => KeybindingsModal?.Focus(), DispatcherPriority.Input);
+            }
+            else
+            {
+                FocusActiveTerminal();
+            }
         }
     }
 

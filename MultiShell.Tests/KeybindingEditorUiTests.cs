@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using MultiShell.Models;
 using MultiShell.Services;
 using MultiShell.ViewModels;
+using MultiShell.Views;
 using MultiShell.Views.Controls;
 using MultiShell.Views.Dialogs;
 using Xunit;
@@ -244,6 +245,184 @@ public class KeybindingEditorUiTests
                     host.Close();
                 }
             });
+        }
+        finally
+        {
+            if (File.Exists(kbPath)) File.Delete(kbPath);
+            if (File.Exists(profPath)) File.Delete(profPath);
+        }
+    }
+
+    [Fact]
+    public async Task MainWindowTunnel_AllowsCapturingFormerWindowGesturesAndCtrlEscape_WhileProtectingTextBoxEditing()
+    {
+        var kbPath = Path.Combine(Path.GetTempPath(), $"multishell_tunnel_kb_{Guid.NewGuid():N}.json");
+        var profPath = Path.Combine(Path.GetTempPath(), $"multishell_tunnel_prof_{Guid.NewGuid():N}.json");
+        try
+        {
+            using var kbPersistence = new KeybindingPersistenceService(kbPath);
+            using var profileService = new TerminalProfileService(profPath);
+            var keybindingService = new KeybindingService();
+
+            await HeadlessTestSession.DispatchAsync(() =>
+            {
+                using var vm = new MainViewModel(
+                    new StubProcessService(),
+                    new StubWorkspacePersistenceService(),
+                    new ThemeService(),
+                    new LocalizationService("en"),
+                    new FontSizeService(),
+                    terminalProfileService: profileService,
+                    keybindingService: keybindingService,
+                    keybindingPersistenceService: kbPersistence);
+
+                var window = new MainWindow { DataContext = vm };
+                window.Show();
+
+                try
+                {
+                    vm.OpenKeybindingsModal();
+                    var modal = window.FindControl<KeybindingsModalView>("KeybindingsModal")!;
+                    var helpRow = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.WindowHelp);
+
+                    // 1. Former static Window.KeyBinding gesture (F6) must reach modal capture via Tunnel routing
+                    vm.StartCaptureKeybinding(helpRow);
+                    var f6Args = new KeyEventArgs
+                    {
+                        RoutedEvent = InputElement.KeyDownEvent,
+                        Key = Key.F6,
+                        KeyModifiers = KeyModifiers.None,
+                        Source = modal
+                    };
+                    modal.RaiseEvent(f6Args);
+                    Assert.True(f6Args.Handled);
+                    Assert.False(vm.IsCapturingKeybinding);
+                    Assert.True(vm.HasPendingKeybindingConflict);
+
+                    vm.CancelPendingConflict();
+
+                    // 2. Modified Escape (Ctrl+Escape) must be captured rather than cancelling capture
+                    vm.StartCaptureKeybinding(helpRow);
+                    var ctrlEscArgs = new KeyEventArgs
+                    {
+                        RoutedEvent = InputElement.KeyDownEvent,
+                        Key = Key.Escape,
+                        KeyModifiers = KeyModifiers.Control,
+                        Source = modal
+                    };
+                    modal.RaiseEvent(ctrlEscArgs);
+                    Assert.True(ctrlEscArgs.Handled);
+                    Assert.False(vm.IsCapturingKeybinding);
+                    Assert.Equal("Ctrl+Escape", vm.ShortcutWindowHelp);
+
+                    // 3. Rebinding Window action to Ctrl+A must not hijack standard TextBox editing
+                    vm.CloseKeybindingsModal();
+                    keybindingService.ApplyConfig(new KeybindingsConfig(
+                        Overrides:
+                        [
+                            new KeybindingOverride(
+                                KeybindingActions.WindowHelp,
+                                KeybindingBehavior.Bind,
+                                Gestures: [new KeyGestureSpec("A", Ctrl: true)])
+                        ]));
+
+                    var textBox = new TextBox();
+                    var onWindowKeyDown = typeof(MainWindow).GetMethod("OnWindowKeyDown", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                    var ctrlAArgs = new KeyEventArgs
+                    {
+                        RoutedEvent = InputElement.KeyDownEvent,
+                        Key = Key.A,
+                        KeyModifiers = KeyModifiers.Control,
+                        Source = textBox
+                    };
+                    onWindowKeyDown.Invoke(window, new object[] { window, ctrlAArgs });
+                    Assert.False(ctrlAArgs.Handled);
+                }
+                finally
+                {
+                    window.Close();
+                }
+            });
+        }
+        finally
+        {
+            if (File.Exists(kbPath)) File.Delete(kbPath);
+            if (File.Exists(profPath)) File.Delete(profPath);
+        }
+    }
+
+    [Fact]
+    public async Task KeybindingEditor_MultiShellPartialReset_AltBufferFilter_And_ConflictDisplaceWorkConsistently()
+    {
+        var kbPath = Path.Combine(Path.GetTempPath(), $"multishell_reset_kb_{Guid.NewGuid():N}.json");
+        var profPath = Path.Combine(Path.GetTempPath(), $"multishell_reset_prof_{Guid.NewGuid():N}.json");
+        try
+        {
+            using var kbPersistence = new KeybindingPersistenceService(kbPath);
+            using var profileService = new TerminalProfileService(profPath);
+            var keybindingService = new KeybindingService();
+
+            using var vm = new MainViewModel(
+                new StubProcessService(),
+                new StubWorkspacePersistenceService(),
+                new ThemeService(),
+                new LocalizationService("en"),
+                new FontSizeService(),
+                terminalProfileService: profileService,
+                keybindingService: keybindingService,
+                keybindingPersistenceService: kbPersistence);
+
+            // Default Copy/Paste help summary must not hide Ctrl+V / Ctrl+Shift+C
+            Assert.Contains("Ctrl + Shift + C", vm.HelpShortcutCopyPaste);
+            Assert.Contains("Ctrl + V", vm.HelpShortcutCopyPaste);
+
+            // 1. Multi-shell [WSL, NuShell] override partially reset from [WSL] view preserves [NuShell]
+            vm.OpenKeybindingsModal();
+            vm.SelectShellTypesScope();
+            vm.IsScopePowerShell = false;
+            vm.IsScopeWSL = true;
+            vm.IsScopeNuShell = true;
+
+            var navLeft = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.PaneNavigateLeft);
+            await vm.SetActionPassthroughAsync(navLeft);
+
+            vm.IsScopeNuShell = false; // Now only WSL is selected
+            var navLeftWsl = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.PaneNavigateLeft);
+            Assert.True(navLeftWsl.IsCustomized);
+
+            await vm.ResetActionOverrideAsync(navLeftWsl);
+            navLeftWsl = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.PaneNavigateLeft);
+            Assert.False(navLeftWsl.IsCustomized);
+            Assert.False(vm.KeybindingService.IsPassthrough(KeybindingActions.PaneNavigateLeft, new KeybindingContext(ShellType.WSL, true, false)));
+            Assert.True(vm.KeybindingService.IsPassthrough(KeybindingActions.PaneNavigateLeft, new KeybindingContext(ShellType.NuShell, true, false)));
+
+            // 2. AltBuffer-only override is only marked customized when OnlyWhenAlternateBuffer is enabled
+            vm.OnlyWhenAlternateBuffer = true;
+            var pageUpRow = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.TerminalPageUp);
+            await vm.SetActionPassthroughAsync(pageUpRow);
+            Assert.True(vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.TerminalPageUp).IsCustomized);
+
+            vm.OnlyWhenAlternateBuffer = false;
+            Assert.False(vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.TerminalPageUp).IsCustomized);
+
+            // 3. Overwriting a user-bound action in the same scope cleanly displaces the previous Bind override
+            vm.SelectGlobalScope();
+            var tabNewRow = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.TabNew);
+            vm.StartCaptureKeybinding(tabNewRow);
+            await vm.HandleCapturedKeyGestureAsync(new KeyGestureSpec("Y", Ctrl: true, Shift: true));
+
+            var actionsRow = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.DrawerActions);
+            vm.StartCaptureKeybinding(actionsRow);
+            await vm.HandleCapturedKeyGestureAsync(new KeyGestureSpec("Y", Ctrl: true, Shift: true));
+            Assert.True(vm.HasPendingKeybindingConflict);
+
+            await vm.ConfirmOverwriteConflictAsync();
+            var overrides = vm.KeybindingService.GetOverrides();
+            Assert.DoesNotContain(overrides, ov => ov.ActionId == KeybindingActions.TabNew && ov.Behavior == KeybindingBehavior.Bind);
+            Assert.Contains(overrides, ov => ov.ActionId == KeybindingActions.TabNew && ov.Behavior == KeybindingBehavior.Passthrough);
+            Assert.Equal(
+                KeybindingActions.DrawerActions,
+                vm.KeybindingService.ResolveAction(new KeyGestureSpec("Y", Ctrl: true, Shift: true), new KeybindingContext(ShellType.PowerShell, true, false)));
         }
         finally
         {

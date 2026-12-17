@@ -258,6 +258,7 @@ public partial class LocalizationService
         ["Keybindings_Capture_Prompt"] = "Prima uma tecla… (Esc)",
         ["Keybindings_Passthrough_Badge"] = "Encaminhado",
         ["Keybindings_Scope_DefaultBadge"] = "Predefinido",
+        ["Keybindings_Scope_GlobalBadge"] = "Global",
         ["Keybindings_Scope_AltBufferBadge"] = "Alt-Buffer",
         ["Keybindings_Conflict_Format"] = "Já atribuído a «{0}» no escopo {1}.",
         ["Keybindings_Warning_AltGr"] = "Aviso: Ctrl+Alt+<Tecla> pode colidir com AltGr em teclados internacionais.",
