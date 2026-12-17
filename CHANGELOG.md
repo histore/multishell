@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [v0.33.0] - 2026-12-17
+
+### Added
+- Implement Custom Keybindings & Collision Bypass (`REQ-SET-002`, `FEAT-SET-002`):
+  - Domain models (`KeybindingModels.cs`), `IKeybindingService` / `KeybindingService`, and central `KeybindingRouter` / `AvaloniaKeyGestureMapper` replacing static `<Window.KeyBindings>` in `MainWindow.axaml` (`4d649bf`).
+  - Global and per-`ShellType` (`1..N`) overrides, gesture-granular `TargetGesture` `Passthrough` bypass, `OnlyWhenAlternateBuffer` TUI condition, and AltGr / TextBox / modal protection guards (`4d649bf`).
+  - NativeAOT-compatible atomic JSON persistence (`KeybindingPersistenceService` at `%LocalAppData%\MultiShell\keybindings.json`) and conflict/risk analysis (`AnalyzeConflicts`) (`f01e3a2`).
+  - Keybinding Editor modal (`KeybindingsModalView`) in `SettingsMenuButton` with key capture, conflict overwrite banner, and dynamic shortcut display across `HelpModalView`, `SettingsMenuButton`, and tab context menus in all 6 languages (`b832803`).
+
+### Fixed
+- Restrict `TerminalPaneView` `F6` pane cycling to unmodified/`Shift`-only `F6`, exclude `Control` from `Alt+Shift` window gesture checks, preserve `CustomExecutable` and `CustomArguments` in `MainViewModel.DuplicateTab` for custom profiles, and align `HelpModalView` / `Help_Search_Terminal` shortcut descriptions (`e04a775`).
+
+## [v0.32.3] - 2026-12-03
+
+### Fixed
+- Forward customized executable paths and arguments from edited built-in profiles in `ResolveProfileLaunchParameters` across tab creation, duplication, and restore, add missing active shortcuts (`Ctrl+PgUp/PgDn`, `Ctrl+Shift+F3`, `F6/Shift+F6`, `Alt+Arrows`, `Ctrl+Alt+Arrows`, `Shift+Ins`) to `HelpModalView` in all 6 languages, remove unused `ShellSession.Native` declarations, narrow `F6` modal guard, and route `SetWindowForeground` via `IPlatformService` (`4b92b10`).
+
+## [v0.32.2] - 2026-11-29
+
+### Changed
+- Update `CHANGELOG.md`, `README.md` shortcuts, and architecture sync checkpoint (`35d4051`).
+
 ## [v0.32.1] - 2026-11-27
 
 ### Changed
