@@ -140,30 +140,4 @@ public class FunctionKeyRoutingTests
         // Assert
         Assert.False(result);
     }
-
-    [Theory]
-    [InlineData(Key.V, KeyModifiers.Alt | KeyModifiers.Shift, true)]
-    [InlineData(Key.H, KeyModifiers.Alt | KeyModifiers.Shift, true)]
-    [InlineData(Key.Z, KeyModifiers.Alt | KeyModifiers.Shift, true)]
-    [InlineData(Key.V, KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift, false)]
-    [InlineData(Key.H, KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift, false)]
-    [InlineData(Key.Z, KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift, false)]
-    [InlineData(Key.F6, KeyModifiers.None, true)]
-    [InlineData(Key.F6, KeyModifiers.Shift, true)]
-    [InlineData(Key.F6, KeyModifiers.Control, false)]
-    [InlineData(Key.F6, KeyModifiers.Alt, false)]
-    [InlineData(Key.F6, KeyModifiers.Control | KeyModifiers.Shift, false)]
-    public void IsWindowKeyBindingGesture_ExcludesAltGrAndModifiedF6(Key key, KeyModifiers modifiers, bool expected)
-    {
-        var args = new KeyEventArgs
-        {
-            RoutedEvent = InputElement.KeyDownEvent,
-            Key = key,
-            KeyModifiers = modifiers
-        };
-
-        var result = MainWindow.IsWindowKeyBindingGesture(args);
-
-        Assert.Equal(expected, result);
-    }
 }

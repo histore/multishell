@@ -21,22 +21,6 @@ public partial class MainWindow
         || KeybindingsModal?.IsVisible == true
         || CloseConfirmModal?.IsVisible == true;
 
-    internal static bool IsWindowKeyBindingGesture(KeyEventArgs e)
-    {
-        var isAlt = (e.KeyModifiers & KeyModifiers.Alt) != 0;
-        var isCtrl = (e.KeyModifiers & KeyModifiers.Control) != 0;
-        var isShift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-        if (!isAlt && isCtrl && isShift && e.Key is Key.T or Key.D or Key.U or Key.W or Key.F4 or Key.K)
-        {
-            return true;
-        }
-        if (!isCtrl && isAlt && isShift && e.Key is Key.Right or Key.V or Key.Down or Key.H or Key.Z)
-        {
-            return true;
-        }
-        return !isCtrl && !isAlt && e.Key == Key.F6;
-    }
-
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
         if (CloseConfirmModal?.IsVisible == true)

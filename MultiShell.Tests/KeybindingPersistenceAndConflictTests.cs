@@ -298,4 +298,73 @@ public class KeybindingPersistenceAndConflictTests
             if (File.Exists(tempProfilesPath)) File.Delete(tempProfilesPath);
         }
     }
+
+    private sealed class SpyDispatcherService : IDispatcherService
+    {
+        public bool IsAvailable => true;
+        public bool IsInsideInvokeAsync { get; private set; }
+        public bool CheckAccess() => IsInsideInvokeAsync;
+        public void Post(Action action) => action();
+        public void RunOnUi(Action action) => action();
+
+        public async Task InvokeAsync(Func<Task> action)
+        {
+            IsInsideInvokeAsync = true;
+            try
+            {
+                await action();
+            }
+            finally
+            {
+                IsInsideInvokeAsync = false;
+            }
+        }
+
+        public IDispatcherTimer? CreateTimer(TimeSpan interval, Action tickHandler) => null;
+    }
+
+    [Fact]
+    public async Task MainViewModel_InitializeWorkspaceAsync_AppliesKeybindingsOnUiDispatcher()
+    {
+        var tempPath = Path.Combine(Path.GetTempPath(), $"multishell_vm_dispatch_kb_{Guid.NewGuid():N}.json");
+        var tempProfilesPath = Path.Combine(Path.GetTempPath(), $"multishell_vm_dispatch_prof_{Guid.NewGuid():N}.json");
+        try
+        {
+            using var kbPersistence = new KeybindingPersistenceService(tempPath);
+            await kbPersistence.SaveConfigAsync(new KeybindingsConfig(
+                Overrides:
+                [
+                    new KeybindingOverride(
+                        KeybindingActions.TerminalSearch,
+                        KeybindingBehavior.Bind,
+                        Gestures: [new KeyGestureSpec("Y", Ctrl: true, Shift: true)])
+                ]));
+
+            using var profileService = new TerminalProfileService(tempProfilesPath);
+            var keybindingService = new KeybindingService();
+            var spyDispatcher = new SpyDispatcherService();
+            bool? appliedInsideDispatcher = null;
+            keybindingService.KeybindingsChanged += () => appliedInsideDispatcher = spyDispatcher.IsInsideInvokeAsync;
+
+            using var vm = new MainViewModel(
+                new StubProcessService(),
+                new StubWorkspacePersistenceService(),
+                new ThemeService(),
+                new LocalizationService(),
+                new FontSizeService(),
+                terminalProfileService: profileService,
+                dispatcherService: spyDispatcher,
+                keybindingService: keybindingService,
+                keybindingPersistenceService: kbPersistence);
+
+            await vm.InitializeWorkspaceAsync();
+
+            Assert.True(appliedInsideDispatcher);
+        }
+        finally
+        {
+            if (File.Exists(tempPath)) File.Delete(tempPath);
+            if (File.Exists(tempProfilesPath)) File.Delete(tempProfilesPath);
+        }
+    }
 }

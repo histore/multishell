@@ -595,12 +595,37 @@ public partial class MainViewModel
 
     private static List<KeybindingOverride> UpsertOverrideInList(List<KeybindingOverride> list, KeybindingOverride newOverride)
     {
-        var result = new List<KeybindingOverride>(list);
-        result.RemoveAll(ov =>
-            string.Equals(ov.ActionId, newOverride.ActionId, StringComparison.OrdinalIgnoreCase) &&
-            ScopesEqual(ov.ShellTypes, newOverride.ShellTypes) &&
-            ov.OnlyWhenAlternateBuffer == newOverride.OnlyWhenAlternateBuffer &&
-            (newOverride.TargetGesture == null || Equals(ov.TargetGesture, newOverride.TargetGesture)));
+        var result = new List<KeybindingOverride>(list.Count + 1);
+        bool isFullShellScopeUpdate = newOverride.TargetGesture == null && newOverride.ShellTypes is { Count: > 0 };
+
+        foreach (var ov in list)
+        {
+            if (!string.Equals(ov.ActionId, newOverride.ActionId, StringComparison.OrdinalIgnoreCase) ||
+                ov.OnlyWhenAlternateBuffer != newOverride.OnlyWhenAlternateBuffer)
+            {
+                result.Add(ov);
+                continue;
+            }
+
+            if (isFullShellScopeUpdate && ov.ShellTypes is { Count: > 0 })
+            {
+                var remainingShells = ov.ShellTypes.Where(s => !newOverride.ShellTypes!.Contains(s)).ToList();
+                if (remainingShells.Count > 0)
+                {
+                    result.Add(ov with { ShellTypes = remainingShells });
+                }
+                continue;
+            }
+
+            if (ScopesEqual(ov.ShellTypes, newOverride.ShellTypes) &&
+                (newOverride.TargetGesture == null || Equals(ov.TargetGesture, newOverride.TargetGesture)))
+            {
+                continue;
+            }
+
+            result.Add(ov);
+        }
+
         result.Add(newOverride);
         return result;
     }
@@ -653,6 +678,11 @@ public partial class MainViewModel
             _ => null
         };
 
+        var relevantShadows = analysis.Conflicts
+            .Where(c => c.Kind == KeybindingConflictKind.GlobalShadowedByShellOverride &&
+                        (targetShells == null || (c.OverlappingShellTypes != null && c.OverlappingShellTypes.Any(s => targetShells.Contains(s)))))
+            .ToList();
+
         FilteredKeybindingActions.Clear();
         foreach (var def in _keybindingService.GetActionCatalog())
         {
@@ -682,8 +712,16 @@ public partial class MainViewModel
                                  : (ov.ShellTypes != null && targetShells.Any(s => ov.ShellTypes.Contains(s)))))
                 .ToList();
 
-            bool isCustomized = matchingOverrides.Count > 0 || isPassthrough;
-            if (ShowOnlyModifiedKeybindings && !isCustomized)
+            var inheritedGlobalOverrides = targetShells != null
+                ? overrides
+                    .Where(ov => string.Equals(ov.ActionId, def.ActionId, StringComparison.OrdinalIgnoreCase) &&
+                                 (ov.ShellTypes == null || ov.ShellTypes.Count == 0) &&
+                                 (!ov.OnlyWhenAlternateBuffer || OnlyWhenAlternateBuffer))
+                    .ToList()
+                : [];
+
+            bool isCustomized = matchingOverrides.Count > 0;
+            if (ShowOnlyModifiedKeybindings && !isCustomized && !isPassthrough && inheritedGlobalOverrides.Count == 0)
             {
                 continue;
             }
@@ -703,10 +741,21 @@ public partial class MainViewModel
             var rowWarnings = analysis.Warnings
                 .Where(w => string.Equals(w.ActionId, def.ActionId, StringComparison.OrdinalIgnoreCase))
                 .ToList();
+            var rowShadows = relevantShadows
+                .Where(c => string.Equals(c.ActionId, def.ActionId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
-            string scopeBadge = matchingOverrides.Count > 0
-                ? FormatScopeLabel(matchingOverrides[^1].ShellTypes, matchingOverrides[^1].OnlyWhenAlternateBuffer)
-                : defaultBadge;
+            string scopeBadge = ResolveRowScopeBadge(matchingOverrides, inheritedGlobalOverrides, targetShells, isPassthrough, defaultBadge);
+
+            string rowWarningText = string.Empty;
+            if (rowWarnings.Count > 0)
+            {
+                rowWarningText = FormatWarningMessage(rowWarnings[0].Kind);
+            }
+            else if (rowShadows.Count > 0)
+            {
+                rowWarningText = FormatShadowInfoMessage(rowShadows[0]);
+            }
 
             var row = new KeybindingEditorItemViewModel(def.ActionId, def.Category)
             {
@@ -717,8 +766,8 @@ public partial class MainViewModel
                 IsCustomized = isCustomized,
                 IsPassthrough = isPassthrough,
                 IsCapturingKey = string.Equals(def.ActionId, CapturingActionId, StringComparison.OrdinalIgnoreCase),
-                HasWarning = rowWarnings.Count > 0,
-                WarningText = rowWarnings.Count > 0 ? FormatWarningMessage(rowWarnings[0].Kind) : string.Empty
+                HasWarning = !string.IsNullOrEmpty(rowWarningText),
+                WarningText = rowWarningText
             };
 
             FilteredKeybindingActions.Add(row);
@@ -729,11 +778,56 @@ public partial class MainViewModel
             HasKeybindingWarningBanner = true;
             KeybindingWarningBannerText = FormatWarningMessage(analysis.Warnings[0].Kind);
         }
+        else if (relevantShadows.Count > 0)
+        {
+            HasKeybindingWarningBanner = true;
+            KeybindingWarningBannerText = FormatShadowInfoMessage(relevantShadows[0]);
+        }
         else
         {
             HasKeybindingWarningBanner = false;
             KeybindingWarningBannerText = string.Empty;
         }
+    }
+
+    private string ResolveRowScopeBadge(
+        List<KeybindingOverride> matchingOverrides,
+        List<KeybindingOverride> inheritedGlobalOverrides,
+        List<ShellType>? targetShells,
+        bool isPassthrough,
+        string defaultBadge)
+    {
+        if (matchingOverrides.Count > 0)
+        {
+            if (targetShells != null)
+            {
+                var combinedShells = matchingOverrides
+                    .Where(ov => ov.ShellTypes != null)
+                    .SelectMany(ov => ov.ShellTypes!)
+                    .Where(s => targetShells.Contains(s))
+                    .Distinct()
+                    .ToList();
+                return FormatScopeLabel(combinedShells.Count > 0 ? combinedShells : matchingOverrides[^1].ShellTypes, OnlyWhenAlternateBuffer);
+            }
+
+            return FormatScopeLabel(null, OnlyWhenAlternateBuffer);
+        }
+
+        if (targetShells != null && (inheritedGlobalOverrides.Count > 0 || isPassthrough))
+        {
+            bool inheritedAltBuffer = inheritedGlobalOverrides.Count > 0 && inheritedGlobalOverrides[^1].OnlyWhenAlternateBuffer;
+            return FormatScopeLabel(null, inheritedAltBuffer);
+        }
+
+        return defaultBadge;
+    }
+
+    private string FormatShadowInfoMessage(KeybindingConflict shadow)
+    {
+        var shadowedDef = _keybindingService.GetActionDefinition(shadow.ConflictingActionId);
+        var shadowedName = shadowedDef != null ? _localizationService[shadowedDef.LocalizationKey] : shadow.ConflictingActionId;
+        var scopeDisplay = FormatScopeLabel(shadow.OverlappingShellTypes?.ToList());
+        return string.Format(_localizationService["Keybindings_Info_GlobalShadowedByShell_Format"], shadowedName, scopeDisplay);
     }
 
     private string GetLocalizedCategoryName(KeybindingCategory category) => category switch

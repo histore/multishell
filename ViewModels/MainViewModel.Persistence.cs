@@ -43,7 +43,11 @@ public partial class MainViewModel
         if (_isDisposed) return;
         if (keybindingsConfig != null)
         {
-            _keybindingService.ApplyConfig(keybindingsConfig);
+            await RunOnUiThreadAsync(() =>
+            {
+                if (_isDisposed) return;
+                _keybindingService.ApplyConfig(keybindingsConfig);
+            });
         }
 
         if (!_isDisposed && state?.SecondaryWindows is { Count: > 0 } && _windowCoordinator != null)

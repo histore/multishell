@@ -430,4 +430,148 @@ public class KeybindingEditorUiTests
             if (File.Exists(profPath)) File.Delete(profPath);
         }
     }
+
+    [Fact]
+    public async Task KeybindingEditor_GlobalPassthroughViewedInShellScope_IsNotResettableAndShowsGlobalBadge()
+    {
+        var kbPath = Path.Combine(Path.GetTempPath(), $"multishell_global_pt_{Guid.NewGuid():N}.json");
+        var profPath = Path.Combine(Path.GetTempPath(), $"multishell_global_pt_prof_{Guid.NewGuid():N}.json");
+        try
+        {
+            using var kbPersistence = new KeybindingPersistenceService(kbPath);
+            using var profileService = new TerminalProfileService(profPath);
+            var keybindingService = new KeybindingService();
+
+            using var vm = new MainViewModel(
+                new StubProcessService(),
+                new StubWorkspacePersistenceService(),
+                new ThemeService(),
+                new LocalizationService("en"),
+                new FontSizeService(),
+                terminalProfileService: profileService,
+                keybindingService: keybindingService,
+                keybindingPersistenceService: kbPersistence);
+
+            vm.OpenKeybindingsModal();
+            var navLeftGlobal = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.PaneNavigateLeft);
+            await vm.SetActionPassthroughAsync(navLeftGlobal);
+
+            vm.SelectShellTypesScope();
+            vm.IsScopePowerShell = false;
+            vm.IsScopeWSL = true;
+
+            var navLeftWsl = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.PaneNavigateLeft);
+            Assert.True(navLeftWsl.IsPassthrough);
+            Assert.False(navLeftWsl.IsCustomized);
+            Assert.Equal("Global", navLeftWsl.ScopeBadgeText);
+
+            vm.ShowOnlyModifiedKeybindings = true;
+            Assert.Contains(vm.FilteredKeybindingActions, r => r.ActionId == KeybindingActions.PaneNavigateLeft);
+        }
+        finally
+        {
+            if (File.Exists(kbPath)) File.Delete(kbPath);
+            if (File.Exists(profPath)) File.Delete(profPath);
+        }
+    }
+
+    [Fact]
+    public async Task KeybindingEditor_OverlappingMultiShellOverrides_SplitsSubsetWithoutStaleDuplicates()
+    {
+        var kbPath = Path.Combine(Path.GetTempPath(), $"multishell_multishell_upsert_{Guid.NewGuid():N}.json");
+        var profPath = Path.Combine(Path.GetTempPath(), $"multishell_multishell_upsert_prof_{Guid.NewGuid():N}.json");
+        try
+        {
+            using var kbPersistence = new KeybindingPersistenceService(kbPath);
+            using var profileService = new TerminalProfileService(profPath);
+            var keybindingService = new KeybindingService();
+
+            using var vm = new MainViewModel(
+                new StubProcessService(),
+                new StubWorkspacePersistenceService(),
+                new ThemeService(),
+                new LocalizationService("en"),
+                new FontSizeService(),
+                terminalProfileService: profileService,
+                keybindingService: keybindingService,
+                keybindingPersistenceService: kbPersistence);
+
+            vm.OpenKeybindingsModal();
+            vm.SelectShellTypesScope();
+            vm.IsScopePowerShell = false;
+            vm.IsScopeWSL = true;
+            vm.IsScopeNuShell = true;
+
+            var navLeft = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.PaneNavigateLeft);
+            vm.StartCaptureKeybinding(navLeft);
+            await vm.HandleCapturedKeyGestureAsync(new KeyGestureSpec("H", Ctrl: true, Alt: true));
+
+            // Narrow to [WSL] only and rebind to Ctrl+Alt+J -> [WSL, NuShell] must shrink to [NuShell]
+            vm.IsScopeNuShell = false;
+            navLeft = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.PaneNavigateLeft);
+            vm.StartCaptureKeybinding(navLeft);
+            await vm.HandleCapturedKeyGestureAsync(new KeyGestureSpec("J", Ctrl: true, Alt: true));
+
+            var overrides = vm.KeybindingService.GetOverrides();
+            Assert.Equal(2, overrides.Count);
+            Assert.Contains(overrides, ov => ov.ShellTypes != null && ov.ShellTypes.SequenceEqual([ShellType.NuShell]) && ov.Gestures!.Contains(new KeyGestureSpec("H", Ctrl: true, Alt: true)));
+            Assert.Contains(overrides, ov => ov.ShellTypes != null && ov.ShellTypes.SequenceEqual([ShellType.WSL]) && ov.Gestures!.Contains(new KeyGestureSpec("J", Ctrl: true, Alt: true)));
+
+            // Broaden back to [WSL, NuShell] and set Passthrough -> replaces both subsets cleanly
+            vm.IsScopeNuShell = true;
+            navLeft = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.PaneNavigateLeft);
+            await vm.SetActionPassthroughAsync(navLeft);
+
+            overrides = vm.KeybindingService.GetOverrides();
+            Assert.Single(overrides);
+            Assert.Equal([ShellType.NuShell, ShellType.WSL], overrides[0].ShellTypes);
+        }
+        finally
+        {
+            if (File.Exists(kbPath)) File.Delete(kbPath);
+            if (File.Exists(profPath)) File.Delete(profPath);
+        }
+    }
+
+    [Fact]
+    public async Task KeybindingEditor_ShellOverrideShadowingGlobalDefault_DisplaysInformativeWarningWithoutConflictPrompt()
+    {
+        var kbPath = Path.Combine(Path.GetTempPath(), $"multishell_shadow_info_{Guid.NewGuid():N}.json");
+        var profPath = Path.Combine(Path.GetTempPath(), $"multishell_shadow_info_prof_{Guid.NewGuid():N}.json");
+        try
+        {
+            using var kbPersistence = new KeybindingPersistenceService(kbPath);
+            using var profileService = new TerminalProfileService(profPath);
+            var keybindingService = new KeybindingService();
+
+            using var vm = new MainViewModel(
+                new StubProcessService(),
+                new StubWorkspacePersistenceService(),
+                new ThemeService(),
+                new LocalizationService("en"),
+                new FontSizeService(),
+                terminalProfileService: profileService,
+                keybindingService: keybindingService,
+                keybindingPersistenceService: kbPersistence);
+
+            vm.OpenKeybindingsModal();
+            vm.SelectShellTypesScope();
+            vm.IsScopePowerShell = false;
+            vm.IsScopeWSL = true;
+
+            var actionsRow = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.DrawerActions);
+            vm.StartCaptureKeybinding(actionsRow);
+            await vm.HandleCapturedKeyGestureAsync(new KeyGestureSpec("T", Ctrl: true, Shift: true));
+
+            Assert.False(vm.HasPendingKeybindingConflict);
+            var updatedRow = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.DrawerActions);
+            Assert.True(updatedRow.HasWarning);
+            Assert.Contains("WSL", updatedRow.WarningText, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (File.Exists(kbPath)) File.Delete(kbPath);
+            if (File.Exists(profPath)) File.Delete(profPath);
+        }
+    }
 }

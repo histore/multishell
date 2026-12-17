@@ -263,6 +263,7 @@ public partial class LocalizationService
         ["Keybindings_Conflict_Format"] = "Já atribuído a «{0}» no escopo {1}.",
         ["Keybindings_Warning_AltGr"] = "Aviso: Ctrl+Alt+<Tecla> pode colidir com AltGr em teclados internacionais.",
         ["Keybindings_Warning_TerminalShadowing"] = "Aviso: Teclas sem modificador ou teclas F sem Ctrl+Shift podem intercetar a entrada do terminal.",
+        ["Keybindings_Info_GlobalShadowedByShell_Format"] = "Info: Substitui o atalho global de «{0}» no escopo {1}.",
         ["Keybindings_NoShellSelected_Error"] = "Selecione pelo menos um tipo de terminal."
     };
 }
