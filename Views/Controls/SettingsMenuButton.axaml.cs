@@ -6,6 +6,7 @@ namespace MultiShell.Views.Controls;
 public partial class SettingsMenuButton : UserControl
 {
     public event Action? ProfilesRequested;
+    public event Action? KeybindingsRequested;
     public event Action? HelpRequested;
     public event Action? AboutRequested;
 
@@ -19,6 +20,15 @@ public partial class SettingsMenuButton : UserControl
             {
                 SettingsToolbarBtn?.Flyout?.Hide();
                 ProfilesRequested?.Invoke();
+            };
+        }
+
+        if (SettingsKeybindingsMenuItem != null)
+        {
+            SettingsKeybindingsMenuItem.Click += (_, _) =>
+            {
+                SettingsToolbarBtn?.Flyout?.Hide();
+                KeybindingsRequested?.Invoke();
             };
         }
 

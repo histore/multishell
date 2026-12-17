@@ -15,7 +15,11 @@ namespace MultiShell.Views;
 public partial class MainWindow
 {
     private bool IsAnyModalOpen()
-        => HelpModal?.IsVisible == true || AboutModal?.IsVisible == true || ProfilesModal?.IsVisible == true || CloseConfirmModal?.IsVisible == true;
+        => HelpModal?.IsVisible == true
+        || AboutModal?.IsVisible == true
+        || ProfilesModal?.IsVisible == true
+        || KeybindingsModal?.IsVisible == true
+        || CloseConfirmModal?.IsVisible == true;
 
     internal static bool IsWindowKeyBindingGesture(KeyEventArgs e)
     {
@@ -75,7 +79,8 @@ public partial class MainWindow
             if (IsWindowKeyBindingGesture(e) ||
                 HelpModal?.IsVisible == true ||
                 AboutModal?.IsVisible == true ||
-                (ProfilesModal?.IsVisible == true && (e.Source is not Visual sourceVisual || !ProfilesModal.IsVisualAncestorOf(sourceVisual))))
+                (ProfilesModal?.IsVisible == true && (e.Source is not Visual sourceVisual || !ProfilesModal.IsVisualAncestorOf(sourceVisual))) ||
+                (KeybindingsModal?.IsVisible == true && (e.Source is not Visual kbVisual || !KeybindingsModal.IsVisualAncestorOf(kbVisual))))
             {
                 e.Handled = true;
             }
@@ -352,6 +357,23 @@ public partial class MainWindow
             else
             {
                 pvm.CloseProfilesModal();
+                FocusActiveTerminal();
+            }
+            return true;
+        }
+        if (KeybindingsModal?.IsVisible == true && DataContext is MainViewModel kvm)
+        {
+            if (kvm.IsCapturingKeybinding)
+            {
+                kvm.CancelCaptureKeybinding();
+            }
+            else if (kvm.HasPendingKeybindingConflict)
+            {
+                kvm.CancelPendingConflict();
+            }
+            else
+            {
+                kvm.CloseKeybindingsModal();
                 FocusActiveTerminal();
             }
             return true;

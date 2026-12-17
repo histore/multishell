@@ -27,6 +27,7 @@ public partial class MainViewModel
             oldValue.IsSelected = false;
         }
         if (newValue != null) newValue.IsSelected = true;
+        RefreshDynamicShortcutLabels();
         TriggerSaveState();
     }
 
@@ -402,6 +403,10 @@ public partial class MainViewModel
             {
                 OnPropertyChanged(nameof(WindowTitle));
             }
+        }
+        else if (e.PropertyName == nameof(TerminalTabViewModel.ShellType) && tab == SelectedTab)
+        {
+            RefreshDynamicShortcutLabels();
         }
     }
 

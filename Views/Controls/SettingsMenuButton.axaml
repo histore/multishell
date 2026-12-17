@@ -180,13 +180,23 @@
                             </Grid>
                         </Button>
 
+                        <!-- Keyboard Shortcuts / Keybindings Editor Item -->
+                        <Button x:Name="SettingsKeybindingsMenuItem"
+                                Classes="tabMenuItemBtn"
+                                HorizontalAlignment="Stretch">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock Grid.Column="0" Text="{Binding Loc[Settings_Keybindings_Title]}" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="⌨" FontSize="11" Foreground="{DynamicResource AppAccent}" VerticalAlignment="Center" />
+                            </Grid>
+                        </Button>
+
                         <!-- Help Item -->
                         <Button x:Name="SettingsHelpMenuItem"
                                 Classes="tabMenuItemBtn"
                                 HorizontalAlignment="Stretch">
                             <Grid ColumnDefinitions="*, Auto">
                                 <TextBlock Grid.Column="0" Text="{Binding Loc[Settings_Help_Title]}" FontSize="12" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="Ctrl+Shift+F1" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="10" Foreground="{DynamicResource AppTextMuted}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding ShortcutWindowHelp}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="10" Foreground="{DynamicResource AppTextMuted}" VerticalAlignment="Center" />
                             </Grid>
                         </Button>
 

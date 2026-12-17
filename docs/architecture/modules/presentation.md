@@ -45,6 +45,7 @@ ViewModels/
 ├── MainViewModel.Panes.cs             # Split-pane delegation commands for the active tab
 ├── MainViewModel.ClosedTabs.cs        # Recently closed tab history & restore commands
 ├── MainViewModel.Profiles.cs          # Shell profile selection & management
+├── MainViewModel.Keybindings.cs       # Keybinding editor state, conflict handling & dynamic shortcuts (REQ-SET-002)
 ├── MainViewModel.Settings.cs          # Theme, font, language, and modal states
 ├── MainViewModel.CloseConfirmation.cs # Active-process exit confirmation dialog state & commands (REQ-UI-011)
 ├── MainViewModel.TabSwitcher.cs       # Quick tab switcher (Ctrl+Tab)
@@ -66,6 +67,7 @@ ViewModels/
 ├── TerminalTabViewModel.Search.cs     # Tab-level search state & active-pane delegation (REQ-TERM-006)
 ├── TerminalTabViewModel.Renaming.cs   # Custom renaming & color palette tagging
 ├── ClosedTabItemViewModel.cs          # Reopenable closed tab history item
+├── KeybindingEditorItemViewModel.cs   # Row model for keybinding editor actions (REQ-SET-002)
 └── TerminalProfileItemViewModel.cs    # Selectable profile item in UI
 
 Views/
@@ -73,7 +75,9 @@ Views/
 ├── MainWindow.axaml.cs                # Window lifecycle, breadcrumb folder picker & backdrop setup
 ├── MainWindow.Tabs.cs                 # Tab drag-and-drop & header interaction
 ├── MainWindow.TabDropAndRename.cs     # Drag-and-drop navigation & inline tab renaming
-├── MainWindow.Keyboard.cs             # Global keyboard shortcut routing
+├── MainWindow.Keyboard.cs             # Global keyboard shortcut routing via KeybindingRouter
+├── KeybindingRouter.cs                # Centralized keybinding resolution & action dispatcher (REQ-SET-002)
+├── AvaloniaKeyGestureMapper.cs        # Avalonia Key/KeyModifiers <-> KeyGestureSpec adapter (REQ-SET-002)
 ├── MainWindow.HistoryDrawer.cs        # History drawer slide-out animation & events
 ├── SplitPaneContainerControl.cs       # Dynamic recursive renderer with Grid & GridSplitter + View Cache
 ├── TerminalPaneView.axaml             # Individual pane control with terminal, active border & mini toolbar
@@ -98,6 +102,8 @@ Views/
     ├── CloseConfirmModalView.axaml.cs # Close confirmation modal focus & keyboard/pointer handling
     ├── HelpModalView.axaml            # Keyboard shortcuts & help modal layout
     ├── HelpModalView.axaml.cs         # Help modal code-behind
+    ├── KeybindingsModalView.axaml     # Custom keybinding editor & collision bypass modal (REQ-SET-002)
+    ├── KeybindingsModalView.axaml.cs  # Key capture & modal backdrop interaction (REQ-SET-002)
     ├── ProfilesModalView.axaml        # Terminal profiles manager modal layout
     ├── ProfilesModalView.axaml.cs     # Terminal profiles manager modal code-behind
     ├── HistoryDrawerView.axaml        # History Drawer overlay layout

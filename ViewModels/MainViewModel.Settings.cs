@@ -81,6 +81,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(IsPortuguese));
         OnPropertyChanged(nameof(TabSwitcherCountText));
         OnPropertyChanged(nameof(TabSwitcherHintText));
+        RefreshDynamicShortcutLabels();
     }
 
     partial void OnAppFontSizeLevelChanged(int value)

@@ -36,3 +36,10 @@ When running for the first time without an existing `terminal_profiles.json`:
 * Path: `%LOCALAPPDATA%\MultiShell\terminal_profiles.json`
 * Serialized using `System.Text.Json` with source-generated contexts for Native AOT and high performance.
 * Atomic file writing with temporary files ensures resilience against sudden process termination or system power loss.
+
+## 4. Custom Keybindings & Collision Bypass (`REQ-SET-002`, `FEAT-SET-002`)
+* **Models (`Models/KeybindingModels.cs`)**: `KeybindingBehavior` (`Bind`, `Passthrough`), `KeyGestureSpec`, `KeybindingOverride` (supporting `Gestures`, `TargetGesture`, `1..N` `ShellTypes`, and `OnlyWhenAlternateBuffer`), `KeybindingsConfig`, `KeybindingActionDefinition`, `KeybindingContext`, and conflict/warning analysis records (`KeybindingAnalysisResult`).
+* **Services**:
+  * **[`IKeybindingService`](../../../Services/IKeybindingService.cs) / [`KeybindingService`](../../../Services/KeybindingService.cs)**: Built-in action catalog, precedence resolution (`ShellType` override > Global override > Built-in default), and conflict/warning analysis (`AnalyzeConflicts`).
+  * **[`IKeybindingPersistenceService`](../../../Services/IKeybindingPersistenceService.cs) / [`KeybindingPersistenceService`](../../../Services/KeybindingPersistenceService.cs)**: Thread-safe, NativeAOT atomic JSON persistence at `%LOCALAPPDATA%\MultiShell\keybindings.json`.
+  * **[`KeyGestureFormatter`](../../../Services/KeyGestureFormatter.cs)**: Localized formatting of effective gestures and `Passthrough` indicators.

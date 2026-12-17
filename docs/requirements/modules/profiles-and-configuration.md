@@ -103,7 +103,7 @@ This document defines the functional and non-functional requirements specific to
 
 ### `[REQ-SET-002]` Custom Keybinding Configuration & JSON Keymap Overrides
 
-- **Status**: `BACKLOG`
+- **Status**: `IMPLEMENTED`
 - **Type**: `Functional`
 - **Target Release**: `v1.3.0`
 
@@ -113,14 +113,15 @@ This document defines the functional and non-functional requirements specific to
 > **so that** application shortcuts can be remapped or selectively passed through to the active shell without source code changes.
 
 #### Acceptance Criteria (Given-When-Then)
-- [ ] **AC-1**: **Given** default keybindings, **When** a user defines global or shell-type-specific (`1..N` `ShellType`) overrides in `keybindings.json` or the Keybinding Editor, **Then** MultiShell applies the resolved overrides dynamically per active pane without breaking `AltGr`, modal dialogs, or focused text inputs.
-- [ ] **AC-2**: **When** a user configures `Passthrough` for an action or a specific `TargetGesture` within a `ShellType` scope (e.g. `Ctrl+V` in `WSL`), **Then** matching keystrokes pass through unaltered to ConPTY while unaffected gestures and other shell types retain their bindings.
-- [ ] **AC-3**: **When** conflicting key combinations within the same scope or layout-risky gestures (such as `Ctrl+Alt+<Key>`) are configured, **Then** the Settings UI displays a clear warning/conflict resolution and falls back safely to defaults on invalid JSON.
-- [ ] **AC-4**: **When** shortcuts are customized or passed through, **Then** Help (`HelpModalView`), `SettingsMenuButton`, and context menus reflect the effective bindings dynamically across all supported languages.
+- [x] **AC-1**: **Given** default keybindings, **When** a user defines global or shell-type-specific (`1..N` `ShellType`) overrides in `keybindings.json` or the Keybinding Editor, **Then** MultiShell applies the resolved overrides dynamically per active pane without breaking `AltGr`, modal dialogs, or focused text inputs.
+- [x] **AC-2**: **When** a user configures `Passthrough` for an action or a specific `TargetGesture` within a `ShellType` scope (e.g. `Ctrl+V` in `WSL`), **Then** matching keystrokes pass through unaltered to ConPTY while unaffected gestures and other shell types retain their bindings.
+- [x] **AC-3**: **When** conflicting key combinations within the same scope or layout-risky gestures (such as `Ctrl+Alt+<Key>`) are configured, **Then** the Settings UI displays a clear warning/conflict resolution and falls back safely to defaults on invalid JSON.
+- [x] **AC-4**: **When** shortcuts are customized or passed through, **Then** Help (`HelpModalView`), `SettingsMenuButton`, and context menus reflect the effective bindings dynamically across all supported languages.
 
 #### Traceability & Verification
-- **Feature Concept**: [`FEAT-SET-002`](../../features/FEAT-SET-002-custom-keybindings-and-collision-bypass.md) (`APPROVED`)
+- **Feature Concept**: [`FEAT-SET-002`](../../features/FEAT-SET-002-custom-keybindings-and-collision-bypass.md) (`IMPLEMENTED`)
 - **Architecture Contract**: `docs/architecture/modules/profiles-and-configuration.md`
+- **Test Suites**: `MultiShell.Tests/KeybindingServiceTests.cs`, `MultiShell.Tests/KeybindingPersistenceAndConflictTests.cs`, `MultiShell.Tests/KeybindingEditorUiTests.cs`
 
 ---
 
@@ -132,4 +133,4 @@ This document defines the functional and non-functional requirements specific to
 | `REQ-PROF-001` | Configurable Startup Working Directory per Profile | Functional | IMPLEMENTED | `v0.1.0` |
 | `REQ-PROF-002` | SSH Config Auto-Discovery & Remote Profile Management | Functional | BACKLOG | `v1.2.0` |
 | `REQ-PROF-003` | Custom Profile Environment Variables, Shell Arguments & Icons | Functional | BACKLOG | `v1.2.0` |
-| `REQ-SET-002` | Custom Keybinding Configuration & JSON Keymap Overrides | Functional | BACKLOG | `v1.3.0` |
+| `REQ-SET-002` | Custom Keybinding Configuration & JSON Keymap Overrides | Functional | IMPLEMENTED | `v1.3.0` |

@@ -66,9 +66,14 @@
                                                 CommandParameter="{Binding}">
                                             <Button.ContextMenu>
                                                 <ContextMenu>
-                                                    <MenuItem Header="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_Rename]}"
-                                                              InputGesture="Ctrl+Shift+F2"
-                                                              Command="{Binding StartRenamingCommand}" />
+                                                    <MenuItem Command="{Binding StartRenamingCommand}">
+                                                        <MenuItem.Header>
+                                                            <Grid ColumnDefinitions="*, Auto">
+                                                                <TextBlock Grid.Column="0" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_Rename]}" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).ShortcutTabRename}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="10" Foreground="{DynamicResource AppTextMuted}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
                                                     <MenuItem Header="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_ResetName]}"
                                                               IsEnabled="{Binding HasCustomTitle}"
                                                               Command="{Binding ResetCustomTitleCommand}" />
@@ -135,37 +140,72 @@
                                                         </MenuItem>
                                                     </MenuItem>
                                                     <Separator />
-                                                    <MenuItem Header="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_Duplicate]}"
-                                                              InputGesture="Ctrl+Shift+D"
-                                                              Command="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).DuplicateTabCommand}"
-                                                              CommandParameter="{Binding}" />
-                                                    <MenuItem Header="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_OpenInExplorer]}"
-                                                              InputGesture="Ctrl+Shift+E"
-                                                              Command="{Binding OpenInFileBrowserCommand}" />
+                                                    <MenuItem Command="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).DuplicateTabCommand}"
+                                                              CommandParameter="{Binding}">
+                                                        <MenuItem.Header>
+                                                            <Grid ColumnDefinitions="*, Auto">
+                                                                <TextBlock Grid.Column="0" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_Duplicate]}" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).ShortcutTabDuplicate}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="10" Foreground="{DynamicResource AppTextMuted}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
+                                                    <MenuItem Command="{Binding OpenInFileBrowserCommand}">
+                                                        <MenuItem.Header>
+                                                            <Grid ColumnDefinitions="*, Auto">
+                                                                <TextBlock Grid.Column="0" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_OpenInExplorer]}" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).ShortcutOpenInExplorer}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="10" Foreground="{DynamicResource AppTextMuted}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
                                                     <Separator />
-                                                    <MenuItem Header="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_Undock]}"
-                                                              InputGesture="Ctrl+Shift+U"
-                                                              Command="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).UndockTabCommand}"
-                                                              CommandParameter="{Binding}" />
+                                                    <MenuItem Command="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).UndockTabCommand}"
+                                                              CommandParameter="{Binding}">
+                                                        <MenuItem.Header>
+                                                            <Grid ColumnDefinitions="*, Auto">
+                                                                <TextBlock Grid.Column="0" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_Undock]}" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).ShortcutTabUndock}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="10" Foreground="{DynamicResource AppTextMuted}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
                                                     <MenuItem Header="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_DockBack]}"
                                                               Command="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).DockBackTabCommand}"
                                                               CommandParameter="{Binding}"
                                                               IsVisible="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).CanDockBack}" />
                                                     <Separator />
-                                                    <MenuItem Header="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Pane_SplitRight]}"
-                                                              InputGesture="Alt+Shift+Right"
-                                                              Command="{Binding SplitRightCommand}" />
-                                                    <MenuItem Header="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Pane_SplitDown]}"
-                                                              InputGesture="Alt+Shift+Down"
-                                                              Command="{Binding SplitDownCommand}" />
-                                                    <MenuItem Header="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Pane_ToggleZoom]}"
-                                                              InputGesture="Alt+Shift+Z"
-                                                              Command="{Binding ToggleZoomCommand}"
-                                                              IsEnabled="{Binding HasMultiplePanes}" />
+                                                    <MenuItem Command="{Binding SplitRightCommand}">
+                                                        <MenuItem.Header>
+                                                            <Grid ColumnDefinitions="*, Auto">
+                                                                <TextBlock Grid.Column="0" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Pane_SplitRight]}" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).ShortcutPaneSplitRight}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="10" Foreground="{DynamicResource AppTextMuted}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
+                                                    <MenuItem Command="{Binding SplitDownCommand}">
+                                                        <MenuItem.Header>
+                                                            <Grid ColumnDefinitions="*, Auto">
+                                                                <TextBlock Grid.Column="0" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Pane_SplitDown]}" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).ShortcutPaneSplitDown}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="10" Foreground="{DynamicResource AppTextMuted}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
+                                                    <MenuItem Command="{Binding ToggleZoomCommand}"
+                                                              IsEnabled="{Binding HasMultiplePanes}">
+                                                        <MenuItem.Header>
+                                                            <Grid ColumnDefinitions="*, Auto">
+                                                                <TextBlock Grid.Column="0" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Pane_ToggleZoom]}" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).ShortcutPaneToggleZoom}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="10" Foreground="{DynamicResource AppTextMuted}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
                                                     <Separator />
-                                                    <MenuItem Header="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_Close]}"
-                                                              InputGesture="Ctrl+Shift+W"
-                                                              Command="{Binding RequestCloseCommand}" />
+                                                    <MenuItem Command="{Binding RequestCloseCommand}">
+                                                        <MenuItem.Header>
+                                                            <Grid ColumnDefinitions="*, Auto">
+                                                                <TextBlock Grid.Column="0" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_Close]}" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).ShortcutTabClose}" FontFamily="{StaticResource AppMonoFontFamily}" FontSize="10" Foreground="{DynamicResource AppTextMuted}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </MenuItem.Header>
+                                                    </MenuItem>
                                                     <MenuItem Header="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).Loc[Menu_Tab_CloseOthers]}"
                                                               Command="{Binding $parent[views:MainWindow].((vm:MainViewModel)DataContext).CloseOtherTabsCommand}"
                                                               CommandParameter="{Binding}" />
@@ -543,6 +583,13 @@
                                        VerticalAlignment="Stretch"
                                        IsVisible="{Binding IsProfilesModalOpen}"
                                        ZIndex="60" />
+
+            <!-- Modal Dialog for Keybindings & Collision Bypass (REQ-SET-002) -->
+            <dialogs:KeybindingsModalView x:Name="KeybindingsModal"
+                                          HorizontalAlignment="Stretch"
+                                          VerticalAlignment="Stretch"
+                                          IsVisible="{Binding IsKeybindingsModalOpen}"
+                                          ZIndex="60" />
 
             <!-- Modal Dialog for Active-Process Close Confirmation (REQ-UI-011) -->
             <dialogs:CloseConfirmModalView x:Name="CloseConfirmModal"

@@ -42,6 +42,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
     private readonly Action<int> _terminalFontSizeLevelChangedHandler;
     private readonly Action<bool> _appThemeChangedHandler;
     private readonly Action<bool> _terminalThemeChangedHandler;
+    private readonly Action _keybindingsChangedHandler;
 
     /// <summary>
     /// Gets or sets whether the application window is currently inactive (unfocused) in the OS.
@@ -372,6 +373,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
         };
         _themeService.TerminalThemeChanged += _terminalThemeChangedHandler;
 
+        _keybindingsChangedHandler = RefreshDynamicShortcutLabels;
+        _keybindingService.KeybindingsChanged += _keybindingsChangedHandler;
+        RefreshDynamicShortcutLabels();
+
         ReloadProfiles();
         if (!isSatellite)
         {
@@ -405,6 +410,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
         _fontSizeService.TerminalFontSizeLevelChanged -= _terminalFontSizeLevelChangedHandler;
         _themeService.AppThemeChanged -= _appThemeChangedHandler;
         _themeService.TerminalThemeChanged -= _terminalThemeChangedHandler;
+        _keybindingService.KeybindingsChanged -= _keybindingsChangedHandler;
 
         var tabsToDispose = Tabs.ToArray();
         foreach (var tab in tabsToDispose)

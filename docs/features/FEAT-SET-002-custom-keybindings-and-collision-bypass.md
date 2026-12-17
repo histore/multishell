@@ -3,7 +3,7 @@
 > **Requirement Reference**: [`[REQ-SET-002]`](../requirements/modules/profiles-and-configuration.md#req-set-002-custom-keybinding-configuration--json-keymap-overrides) (Erweiterung)  
 > **Module**: `Profiles & Configuration` (`SET` / `UI`)  
 > **Target Release**: `v1.3.0`  
-> **Status**: `APPROVED`  
+> **Status**: `IMPLEMENTED`  
 > **Architecture Reference**: [`docs/architecture/modules/profiles-and-configuration.md`](../architecture/modules/profiles-and-configuration.md)  
 > **Governance Standard**: [`AGENTS.md`](../../AGENTS.md)
 
@@ -228,12 +228,12 @@ Aufruf über das Zahnrad-Menü ([`SettingsMenuButton`](../../Views/Controls/Sett
 
 ## 8. Akzeptanzkriterien (Given-When-Then)
 
-- [ ] **AC-1 (Globales Umbelegen)**: **Given** eine Standard-Tastenbindung (z. B. `Ctrl+Shift+F` für Suche), **When** der Nutzer sie global auf `Ctrl+Shift+K` ändert, **Then** öffnet `Ctrl+Shift+K` die Suche in allen Tabs und `Ctrl+Shift+F` wird an die aktive Shell weitergereicht.
-- [ ] **AC-2 (Passthrough für einzelnen Terminaltyp)**: **Given** `terminal.paste` belegt `Ctrl+V`, `Ctrl+Shift+V` und `Shift+Insert`, **When** der Nutzer für `[WSL]` `Passthrough` auf `TargetGesture = Ctrl+V` aktiviert, **Then** wird `Ctrl+V` in `WSL`-Panes unverändert an ConPTY durchgereicht, während `Ctrl+Shift+V`/`Shift+Insert` in `WSL` und `Ctrl+V` in `PowerShell`-Panes weiterhin einfügen.
-- [ ] **AC-3 (Multi-Terminaltyp-Regel)**: **Given** ein Nutzer wählt `[WSL, NuShell]` als Ziel-Scope, **When** er `pane.splitRight` umbelegt oder deaktiviert, **Then** gilt diese Regel gleichermaßen in `WSL`- und `NuShell`-Panes, während `PowerShell` und `CMD` unverändert bleiben.
-- [ ] **AC-4 (Gemischte Split-Panes)**: **Given** ein Tab enthält links ein `PowerShell`-Pane und rechts ein `WSL`-Pane, **When** der Fokus zwischen den Panes wechselt, **Then** gelten sofort die für den jeweiligen aktiven Pane-`ShellType` aufgelösten Keybindings.
-- [ ] **AC-5 (Konflikterkennung & Schutz-Guards)**: **When** eine bereits im selben Scope belegte Tastenkombination oder eine `Ctrl+Alt`-Kombination zugewiesen wird, **Then** zeigt der Editor eine verständliche Warnung bzw. Konfliktauflösung; modale Dialoge und `AltGr` bleiben jederzeit funktionsfähig.
-- [ ] **AC-6 (Persistenz & AOT)**: **When** Keybindings geändert und MultiShell neu gestartet wird, **Then** werden alle globalen und terminaltyp-spezifischen Regeln aus `keybindings.json` AOT-sicher wiederhergestellt.
+- [x] **AC-1 (Globales Umbelegen)**: **Given** eine Standard-Tastenbindung (z. B. `Ctrl+Shift+F` für Suche), **When** der Nutzer sie global auf `Ctrl+Shift+K` ändert, **Then** öffnet `Ctrl+Shift+K` die Suche in allen Tabs und `Ctrl+Shift+F` wird an die aktive Shell weitergereicht.
+- [x] **AC-2 (Passthrough für einzelnen Terminaltyp)**: **Given** `terminal.paste` belegt `Ctrl+V`, `Ctrl+Shift+V` und `Shift+Insert`, **When** der Nutzer für `[WSL]` `Passthrough` auf `TargetGesture = Ctrl+V` aktiviert, **Then** wird `Ctrl+V` in `WSL`-Panes unverändert an ConPTY durchgereicht, während `Ctrl+Shift+V`/`Shift+Insert` in `WSL` und `Ctrl+V` in `PowerShell`-Panes weiterhin einfügen.
+- [x] **AC-3 (Multi-Terminaltyp-Regel)**: **Given** ein Nutzer wählt `[WSL, NuShell]` als Ziel-Scope, **When** er `pane.splitRight` umbelegt oder deaktiviert, **Then** gilt diese Regel gleichermaßen in `WSL`- und `NuShell`-Panes, während `PowerShell` und `CMD` unverändert bleiben.
+- [x] **AC-4 (Gemischte Split-Panes)**: **Given** ein Tab enthält links ein `PowerShell`-Pane und rechts ein `WSL`-Pane, **When** der Fokus zwischen den Panes wechselt, **Then** gelten sofort die für den jeweiligen aktiven Pane-`ShellType` aufgelösten Keybindings.
+- [x] **AC-5 (Konflikterkennung & Schutz-Guards)**: **When** eine bereits im selben Scope belegte Tastenkombination oder eine `Ctrl+Alt`-Kombination zugewiesen wird, **Then** zeigt der Editor eine verständliche Warnung bzw. Konfliktauflösung; modale Dialoge und `AltGr` bleiben jederzeit funktionsfähig.
+- [x] **AC-6 (Persistenz & AOT)**: **When** Keybindings geändert und MultiShell neu gestartet wird, **Then** werden alle globalen und terminaltyp-spezifischen Regeln aus `keybindings.json` AOT-sicher wiederhergestellt.
 
 ---
 

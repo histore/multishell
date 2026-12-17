@@ -114,6 +114,13 @@ public partial class MainWindow : Window
                     vm.OpenProfilesModal();
                 }
             };
+            SettingsMenuBtn.KeybindingsRequested += () =>
+            {
+                if (DataContext is MainViewModel vm)
+                {
+                    vm.OpenKeybindingsModal();
+                }
+            };
             SettingsMenuBtn.HelpRequested += ShowHelpModal;
             SettingsMenuBtn.AboutRequested += ShowAboutModal;
         }
