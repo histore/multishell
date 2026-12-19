@@ -3,7 +3,7 @@
 > **Requirement Reference**: `REQ-PERSIST-001` (Erweiterung von `ITabStatePersistenceService` / `IKeybindingPersistenceService`)  
 > **Module**: `Workspace Persistence & Configuration` (`PER` / `SET` / `UI`)  
 > **Target Release**: `v1.4.0`  
-> **Status**: `DRAFT`  
+> **Status**: `IMPLEMENTED`  
 > **Architecture Reference**: [`docs/architecture/modules/persistence.md`](../architecture/modules/persistence.md)  
 > **Governance Standard**: [`AGENTS.md`](../../AGENTS.md)
 
@@ -65,7 +65,7 @@ Folge: Bei voller Festplatte, fehlenden Schreibrechten oder dauerhaft gesperrter
 
 ---
 
-## 7. Offene Fragen
+## 7. Klärungsentscheidungen
 
-- [ ] Q-1: Wird Option A (kompatible `TrySave*Async`-Methode) oder Option B (direktes `Task<bool>` mit Anpassung der 20+ Test-Fakes) bevorzugt?
-- [ ] Q-2: Soll ein fehlgeschlagener Workspace-Autosave in der Statusleiste oder als einmaliger Toast angezeigt werden?
+- [x] Q-1: Option A gewählt — abwärtskompatible Default-Interface-Methoden `TrySaveStateAsync` / `TrySaveConfigAsync` ohne Breaking Change für die 20+ bestehenden Test-Fakes.
+- [x] Q-2: Gedrosseltes `HasPersistenceError`-Flag auf `MainViewModel` (ohne Spam bei wiederholtem Debounce-Save); `MainViewModel.Keybindings.CommitOverridesAsync` rollt fehlgeschlagene Keybinding-Saves nun automatisch zurück.

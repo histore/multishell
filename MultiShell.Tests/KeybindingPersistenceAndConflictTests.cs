@@ -418,4 +418,22 @@ public class KeybindingPersistenceAndConflictTests
             w.ActionId == KeybindingActions.TabNew &&
             w.Kind == KeybindingWarningKind.TerminalInputShadowing);
     }
+
+    [Fact]
+    public async Task TrySaveConfigAsync_WhenTargetIsDirectory_ReturnsFalse()
+    {
+        var blockingDir = Path.Combine(Path.GetTempPath(), $"MultiShell_KeyBlockDir_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(blockingDir);
+        try
+        {
+            using var service = new KeybindingPersistenceService(blockingDir);
+            var saved = await service.TrySaveConfigAsync(new KeybindingsConfig(Overrides: []));
+
+            Assert.False(saved);
+        }
+        finally
+        {
+            if (Directory.Exists(blockingDir)) Directory.Delete(blockingDir, recursive: true);
+        }
+    }
 }

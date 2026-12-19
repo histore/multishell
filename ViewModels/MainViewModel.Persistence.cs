@@ -360,7 +360,8 @@ public partial class MainViewModel
 
             if (snapshot != null && !_isDisposed && !cancellationToken.IsCancellationRequested)
             {
-                await _persistenceService.SaveStateAsync(snapshot, cancellationToken).ConfigureAwait(false);
+                bool saved = await _persistenceService.TrySaveStateAsync(snapshot, cancellationToken).ConfigureAwait(false);
+                UpdatePersistenceErrorState(!saved);
             }
         }
         catch (OperationCanceledException)
@@ -399,12 +400,43 @@ public partial class MainViewModel
 
         try
         {
-            Task.Run(async () => await _persistenceService.SaveStateAsync(workspaceState).ConfigureAwait(false))
+            bool saved = false;
+            Task.Run(async () => saved = await _persistenceService.TrySaveStateAsync(workspaceState).ConfigureAwait(false))
                 .Wait(TimeSpan.FromSeconds(2));
+            UpdatePersistenceErrorState(!saved);
         }
         catch (Exception ex) when (ex is AggregateException or OperationCanceledException or System.IO.IOException or UnauthorizedAccessException)
         {
             System.Diagnostics.Debug.WriteLine($"[MainViewModel.Persistence] Synchronous exit save failed: {ex.Message}");
+            UpdatePersistenceErrorState(hasError: true);
         }
+    }
+
+    private int _hasPersistenceError;
+
+    /// <summary>
+    /// Indicates whether the most recent workspace persistence attempt failed.
+    /// </summary>
+    public bool HasPersistenceError => System.Threading.Volatile.Read(ref _hasPersistenceError) != 0;
+
+    private void UpdatePersistenceErrorState(bool hasError)
+    {
+        int next = hasError ? 1 : 0;
+        if (System.Threading.Interlocked.Exchange(ref _hasPersistenceError, next) == next)
+        {
+            return;
+        }
+
+        if (hasError)
+        {
+            System.Diagnostics.Debug.WriteLine("[MainViewModel.Persistence] Workspace save reported failure.");
+        }
+        _dispatcherService.RunOnUi(() =>
+        {
+            if (!_isDisposed)
+            {
+                OnPropertyChanged(nameof(HasPersistenceError));
+            }
+        });
     }
 }

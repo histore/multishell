@@ -18,4 +18,13 @@ public interface IKeybindingPersistenceService
     /// Saves the keybindings configuration atomically to disk.
     /// </summary>
     Task SaveConfigAsync(KeybindingsConfig config, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Attempts to save the keybindings configuration and returns whether the write succeeded.
+    /// </summary>
+    async Task<bool> TrySaveConfigAsync(KeybindingsConfig config, CancellationToken cancellationToken = default)
+    {
+        await SaveConfigAsync(config, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
 }

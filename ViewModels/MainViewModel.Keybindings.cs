@@ -678,16 +678,26 @@ public partial class MainViewModel
 
         try
         {
-            await _keybindingPersistenceService.SaveConfigAsync(config, cancellationToken);
+            bool saved = await _keybindingPersistenceService.TrySaveConfigAsync(config, cancellationToken);
+            if (!saved)
+            {
+                RollbackOverrides(previousConfig);
+                throw new System.IO.IOException("Failed to persist keybindings configuration.");
+            }
         }
         catch
         {
-            _keybindingService.ApplyConfig(previousConfig);
-            if (!IsKeybindingsModalOpen)
-            {
-                RefreshKeybindingEditorItems();
-            }
+            RollbackOverrides(previousConfig);
             throw;
+        }
+    }
+
+    private void RollbackOverrides(KeybindingsConfig previousConfig)
+    {
+        _keybindingService.ApplyConfig(previousConfig);
+        if (!IsKeybindingsModalOpen)
+        {
+            RefreshKeybindingEditorItems();
         }
     }
 

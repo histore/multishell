@@ -32,11 +32,17 @@ public class TabStatePersistenceService : ITabStatePersistenceService, IDisposab
 
     public async Task SaveStateAsync(WorkspaceState state, CancellationToken cancellationToken = default)
     {
+        await TrySaveStateAsync(state, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> TrySaveStateAsync(WorkspaceState state, CancellationToken cancellationToken = default)
+    {
         try
         {
             using var _ = await _gate.EnterAsync(cancellationToken).ConfigureAwait(false);
             var json = JsonSerializer.Serialize(state, MultiShellJsonSerializerContext.Default.WorkspaceState);
             await AtomicFileHelper.WriteAllTextAtomicAsync(_filePath, json, cancellationToken).ConfigureAwait(false);
+            return true;
         }
         catch (OperationCanceledException)
         {
@@ -45,6 +51,7 @@ public class TabStatePersistenceService : ITabStatePersistenceService, IDisposab
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or NotSupportedException)
         {
             System.Diagnostics.Debug.WriteLine($"Failed to save tab state: {ex.Message}");
+            return false;
         }
     }
 

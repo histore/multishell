@@ -42,12 +42,18 @@ public sealed class KeybindingPersistenceService : IKeybindingPersistenceService
 
     public async Task SaveConfigAsync(KeybindingsConfig config, CancellationToken cancellationToken = default)
     {
+        await TrySaveConfigAsync(config, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> TrySaveConfigAsync(KeybindingsConfig config, CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(config);
         try
         {
             using var _ = await _gate.EnterAsync(cancellationToken).ConfigureAwait(false);
             var json = JsonSerializer.Serialize(config, MultiShellJsonSerializerContext.Default.KeybindingsConfig);
             await AtomicFileHelper.WriteAllTextAtomicAsync(_filePath, json, cancellationToken).ConfigureAwait(false);
+            return true;
         }
         catch (OperationCanceledException)
         {
@@ -56,6 +62,7 @@ public sealed class KeybindingPersistenceService : IKeybindingPersistenceService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
             System.Diagnostics.Debug.WriteLine($"[KeybindingPersistenceService.SaveConfigAsync] Failed to save keybindings to '{_filePath}': {ex.Message}");
+            return false;
         }
     }
 

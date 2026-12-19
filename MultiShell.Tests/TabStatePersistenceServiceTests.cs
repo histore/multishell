@@ -356,5 +356,23 @@ public class TabStatePersistenceServiceTests : IDisposable
         var ex = await Record.ExceptionAsync(() => saveTask);
         Assert.Null(ex);
     }
+
+    [Fact]
+    public async Task TrySaveStateAsync_WhenTargetIsDirectory_ReturnsFalse()
+    {
+        var blockingDir = Path.Combine(Path.GetTempPath(), $"MultiShell_TabBlockDir_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(blockingDir);
+        try
+        {
+            using var service = new TabStatePersistenceService(blockingDir);
+            var saved = await service.TrySaveStateAsync(new WorkspaceState([new TabState("Tab 1", @"C:\work")], 0));
+
+            Assert.False(saved);
+        }
+        finally
+        {
+            if (Directory.Exists(blockingDir)) Directory.Delete(blockingDir, recursive: true);
+        }
+    }
 }
 
