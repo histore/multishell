@@ -20,10 +20,16 @@ public class WindowCoordinatorService : IWindowCoordinatorService
     private static readonly Lazy<WindowCoordinatorService> _lazyInstance = new(() => new WindowCoordinatorService());
     public static WindowCoordinatorService Instance => _lazyInstance.Value;
 
+    private static volatile TabDragTransfer? s_currentTabDrag;
+
     /// <summary>
     /// Gets or sets the globally active in-process tab drag transfer.
     /// </summary>
-    public static TabDragTransfer? CurrentTabDrag { get; set; }
+    public static TabDragTransfer? CurrentTabDrag
+    {
+        get => s_currentTabDrag;
+        set => s_currentTabDrag = value;
+    }
 
     private readonly List<ICoordinatedWindow> _windows = new();
     private readonly HashSet<ICoordinatedWindow> _closingWindows = new();

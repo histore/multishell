@@ -26,7 +26,21 @@ public static partial class LinkDetectionHelper
 
     private static readonly char[] TrailingPunctuation = ['.', ',', ';', ':', '!', '?', ')', ']', '>', '"', '\''];
 
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (bool Exists, string FullPath, long Timestamp)> PathResolutionCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly record struct PathCacheKey(string WorkingDirectory, string CleanPath);
+
+    private sealed class PathCacheKeyComparer : IEqualityComparer<PathCacheKey>
+    {
+        public static readonly PathCacheKeyComparer Instance = new();
+        public bool Equals(PathCacheKey x, PathCacheKey y)
+            => StringComparer.OrdinalIgnoreCase.Equals(x.WorkingDirectory, y.WorkingDirectory)
+            && StringComparer.OrdinalIgnoreCase.Equals(x.CleanPath, y.CleanPath);
+        public int GetHashCode(PathCacheKey obj)
+            => HashCode.Combine(
+                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.WorkingDirectory),
+                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.CleanPath));
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<PathCacheKey, (bool Exists, string FullPath, long Timestamp)> PathResolutionCache = new(PathCacheKeyComparer.Instance);
     private const long CacheTtlMs = 2000;
 
     private static readonly HashSet<string> ExecutableExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -198,7 +212,7 @@ public static partial class LinkDetectionHelper
         var cleanPath = StripLineNumberSuffix(pathCandidate);
         if (string.IsNullOrWhiteSpace(cleanPath) || !IsSafeLocalPath(cleanPath)) return false;
 
-        var cacheKey = $"{workingDirectory}|{cleanPath}";
+        var cacheKey = new PathCacheKey(workingDirectory ?? string.Empty, cleanPath);
         var now = Environment.TickCount64;
         if (PathResolutionCache.TryGetValue(cacheKey, out var cached) && now - cached.Timestamp < CacheTtlMs)
         {
@@ -240,7 +254,7 @@ public static partial class LinkDetectionHelper
         return false;
     }
 
-    private static void CacheResolution(string key, bool exists, string fullPath, long timestamp)
+    private static void CacheResolution(PathCacheKey key, bool exists, string fullPath, long timestamp)
     {
         if (PathResolutionCache.Count > 1000)
         {

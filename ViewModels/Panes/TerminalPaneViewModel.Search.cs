@@ -95,9 +95,7 @@ public partial class TerminalPaneViewModel
         }
         else if (SearchResultCount == 0)
         {
-            SearchMatchSummary = Tab.Loc != null
-                ? Tab.Loc["Search_Terminal_NoResults"]
-                : "No results";
+            SearchMatchSummary = Tab.Loc["Search_Terminal_NoResults"];
         }
         else
         {

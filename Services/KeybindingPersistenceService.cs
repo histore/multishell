@@ -18,11 +18,8 @@ public sealed class KeybindingPersistenceService : IKeybindingPersistenceService
     public static KeybindingPersistenceService Default { get; } = new(isSingleton: true);
 
     private readonly string _filePath;
-    private readonly SemaphoreSlim _semaphore = new(1, 1);
+    private readonly AsyncOperationGate _gate = new(nameof(KeybindingPersistenceService));
     private readonly bool _isSingleton;
-    private int _disposed;
-    private int _activeOperations;
-    private int _semaphoreDisposed;
 
     public KeybindingPersistenceService(string? customFilePath = null) : this(customFilePath, isSingleton: false)
     {
@@ -46,12 +43,9 @@ public sealed class KeybindingPersistenceService : IKeybindingPersistenceService
     public async Task SaveConfigAsync(KeybindingsConfig config, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(config);
-        BeginOperation();
-        var acquired = false;
         try
         {
-            await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
-            acquired = true;
+            using var _ = await _gate.EnterAsync(cancellationToken).ConfigureAwait(false);
             var json = JsonSerializer.Serialize(config, MultiShellJsonSerializerContext.Default.KeybindingsConfig);
             await AtomicFileHelper.WriteAllTextAtomicAsync(_filePath, json, cancellationToken).ConfigureAwait(false);
         }
@@ -63,20 +57,13 @@ public sealed class KeybindingPersistenceService : IKeybindingPersistenceService
         {
             System.Diagnostics.Debug.WriteLine($"[KeybindingPersistenceService.SaveConfigAsync] Failed to save keybindings to '{_filePath}': {ex.Message}");
         }
-        finally
-        {
-            EndOperation(acquired);
-        }
     }
 
     public async Task<KeybindingsConfig?> LoadConfigAsync(CancellationToken cancellationToken = default)
     {
-        BeginOperation();
-        var acquired = false;
         try
         {
-            await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
-            acquired = true;
+            using var _ = await _gate.EnterAsync(cancellationToken).ConfigureAwait(false);
             if (!File.Exists(_filePath))
             {
                 return null;
@@ -99,53 +86,15 @@ public sealed class KeybindingPersistenceService : IKeybindingPersistenceService
             System.Diagnostics.Debug.WriteLine($"[KeybindingPersistenceService.LoadConfigAsync] Failed to load keybindings from '{_filePath}': {ex.Message}");
             return null;
         }
-        finally
-        {
-            EndOperation(acquired);
-        }
-    }
-
-    private void BeginOperation()
-    {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-        Interlocked.Increment(ref _activeOperations);
-        if (Volatile.Read(ref _disposed) != 0)
-        {
-            EndOperation(acquired: false);
-            throw new ObjectDisposedException(nameof(KeybindingPersistenceService));
-        }
-    }
-
-    private void EndOperation(bool acquired)
-    {
-        if (acquired)
-        {
-            _semaphore.Release();
-        }
-        if (Interlocked.Decrement(ref _activeOperations) == 0 && Volatile.Read(ref _disposed) != 0)
-        {
-            TryDisposeSemaphore();
-        }
-    }
-
-    private void TryDisposeSemaphore()
-    {
-        if (Interlocked.Exchange(ref _semaphoreDisposed, 1) == 0)
-        {
-            _semaphore.Dispose();
-        }
     }
 
     public void Dispose()
     {
-        if (_isSingleton || Interlocked.Exchange(ref _disposed, 1) != 0)
+        if (_isSingleton)
         {
             return;
         }
 
-        if (Volatile.Read(ref _activeOperations) == 0)
-        {
-            TryDisposeSemaphore();
-        }
+        _gate.Dispose();
     }
 }

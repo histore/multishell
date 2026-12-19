@@ -11,8 +11,8 @@ public class FontSizeService : IFontSizeService
     private static readonly double[] AppScaleLevels = [0.80, 0.88, 0.94, 1.00, 1.08, 1.18, 1.30];
     private static readonly double[] TerminalFontSizes = [10.0, 11.0, 12.5, 14.0, 16.0, 18.5, 21.0];
 
-    private int _appFontSizeLevel = IFontSizeService.DefaultLevel;
-    private int _terminalFontSizeLevel = IFontSizeService.DefaultLevel;
+    private volatile int _appFontSizeLevel = IFontSizeService.DefaultLevel;
+    private volatile int _terminalFontSizeLevel = IFontSizeService.DefaultLevel;
 
     public event Action<int>? AppFontSizeLevelChanged;
     public event Action<int>? TerminalFontSizeLevelChanged;

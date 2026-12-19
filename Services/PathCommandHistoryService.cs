@@ -277,18 +277,11 @@ public class PathCommandHistoryService : IPathCommandHistoryService
             _commandTimestamps.Remove(command);
         }
 
-        if (removedAny)
+        if (removedAny && affectedPaths.Count > 0)
         {
-            if (affectedPaths.Count > 0)
+            foreach (var path in affectedPaths)
             {
-                foreach (var path in affectedPaths)
-                {
-                    HistoryChangedForPath?.Invoke(path);
-                }
-            }
-            else
-            {
-                HistoryChangedForPath?.Invoke(string.Empty);
+                HistoryChangedForPath?.Invoke(path);
             }
         }
 
@@ -317,12 +310,23 @@ public class PathCommandHistoryService : IPathCommandHistoryService
             return;
         }
 
+        var importedPaths = new List<string>();
         lock (_lock)
         {
             foreach (var (path, commands) in data)
             {
+                var normalizedPath = NormalizePath(path);
                 ImportCommandsForPath(path, commands);
+                if (!string.IsNullOrEmpty(normalizedPath) && commands != null)
+                {
+                    importedPaths.Add(normalizedPath);
+                }
             }
+        }
+
+        foreach (var path in importedPaths)
+        {
+            HistoryChangedForPath?.Invoke(path);
         }
     }
 

@@ -46,7 +46,7 @@ public class TabBarDoubleClickTests
             button.RaiseEvent(pointerEvent);
 
             Assert.True(pointerPressedFired);
-            Assert.True(pointerEvent.Handled);
+            Assert.True(handledInHandler || pointerEvent.Handled);
         });
     }
 
@@ -64,30 +64,38 @@ public class TabBarDoubleClickTests
             {
                 DataContext = mainVm
             };
-            window.Show();
+            try
+            {
+                window.Show();
 
-            Assert.Single(mainVm.Tabs);
+                Assert.Single(mainVm.Tabs);
 
-            var leftBtn = window.FindControl<Button>("TabScrollLeftBtn");
-            Assert.NotNull(leftBtn);
-            leftBtn.IsVisible = true;
-            leftBtn.IsEnabled = true;
+                var leftBtn = window.FindControl<Button>("TabScrollLeftBtn");
+                Assert.NotNull(leftBtn);
+                leftBtn.IsVisible = true;
+                leftBtn.IsEnabled = true;
 
-            var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
-            var pointerEvent = new PointerPressedEventArgs(
-                leftBtn,
-                pointer,
-                window,
-                new Point(5, 5),
-                (ulong)System.Environment.TickCount64,
-                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonPressed),
-                KeyModifiers.None,
-                clickCount: 2);
+                var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+                var pointerEvent = new PointerPressedEventArgs(
+                    leftBtn,
+                    pointer,
+                    window,
+                    new Point(5, 5),
+                    (ulong)System.Environment.TickCount64,
+                    new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonPressed),
+                    KeyModifiers.None,
+                    clickCount: 2);
 
-            leftBtn.RaiseEvent(pointerEvent);
-            Dispatcher.UIThread.RunJobs();
+                leftBtn.RaiseEvent(pointerEvent);
+                Dispatcher.UIThread.RunJobs();
 
-            Assert.Single(mainVm.Tabs);
+                Assert.Single(mainVm.Tabs);
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
         });
     }
 
@@ -105,35 +113,43 @@ public class TabBarDoubleClickTests
             {
                 DataContext = mainVm
             };
-            window.Show();
+            try
+            {
+                window.Show();
 
-            Assert.Single(mainVm.Tabs);
+                Assert.Single(mainVm.Tabs);
 
-            var leftBtn = window.FindControl<Button>("TabScrollLeftBtn");
-            var tabBarContainer = window.FindControl<Grid>("TabBarContainer");
-            Assert.NotNull(leftBtn);
-            Assert.NotNull(tabBarContainer);
+                var leftBtn = window.FindControl<Button>("TabScrollLeftBtn");
+                var tabBarContainer = window.FindControl<Grid>("TabBarContainer");
+                Assert.NotNull(leftBtn);
+                Assert.NotNull(tabBarContainer);
 
-            leftBtn.IsVisible = true;
-            leftBtn.IsEnabled = false;
+                leftBtn.IsVisible = true;
+                leftBtn.IsEnabled = false;
 
-            // When disabled, pointer press falls through to TabBarContainer at the position of the left button
-            var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
-            var pointerEvent = new PointerPressedEventArgs(
-                tabBarContainer,
-                pointer,
-                window,
-                new Point(5, 5),
-                (ulong)System.Environment.TickCount64,
-                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonPressed),
-                KeyModifiers.None,
-                clickCount: 2);
+                // When disabled, pointer press falls through to TabBarContainer at the position of the left button
+                var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+                var pointerEvent = new PointerPressedEventArgs(
+                    tabBarContainer,
+                    pointer,
+                    window,
+                    new Point(5, 5),
+                    (ulong)System.Environment.TickCount64,
+                    new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonPressed),
+                    KeyModifiers.None,
+                    clickCount: 2);
 
-            tabBarContainer.RaiseEvent(pointerEvent);
-            Dispatcher.UIThread.RunJobs();
+                tabBarContainer.RaiseEvent(pointerEvent);
+                Dispatcher.UIThread.RunJobs();
 
-            // Must NOT create a new tab
-            Assert.Single(mainVm.Tabs);
+                // Must NOT create a new tab
+                Assert.Single(mainVm.Tabs);
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
         });
     }
 
@@ -151,35 +167,43 @@ public class TabBarDoubleClickTests
             {
                 DataContext = mainVm
             };
-            window.Show();
+            try
+            {
+                window.Show();
 
-            Assert.Single(mainVm.Tabs);
+                Assert.Single(mainVm.Tabs);
 
-            var rightBtn = window.FindControl<Button>("TabScrollRightBtn");
-            var tabBarContainer = window.FindControl<Grid>("TabBarContainer");
-            Assert.NotNull(rightBtn);
-            Assert.NotNull(tabBarContainer);
+                var rightBtn = window.FindControl<Button>("TabScrollRightBtn");
+                var tabBarContainer = window.FindControl<Grid>("TabBarContainer");
+                Assert.NotNull(rightBtn);
+                Assert.NotNull(tabBarContainer);
 
-            rightBtn.IsVisible = true;
-            rightBtn.IsEnabled = false;
+                rightBtn.IsVisible = true;
+                rightBtn.IsEnabled = false;
 
-            // When disabled, pointer press falls through to TabBarContainer at the position of the right button
-            var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
-            var pointerEvent = new PointerPressedEventArgs(
-                tabBarContainer,
-                pointer,
-                window,
-                new Point(rightBtn.Bounds.Center.X, rightBtn.Bounds.Center.Y),
-                (ulong)System.Environment.TickCount64,
-                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonPressed),
-                KeyModifiers.None,
-                clickCount: 2);
+                // When disabled, pointer press falls through to TabBarContainer at the position of the right button
+                var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+                var pointerEvent = new PointerPressedEventArgs(
+                    tabBarContainer,
+                    pointer,
+                    window,
+                    new Point(rightBtn.Bounds.Center.X, rightBtn.Bounds.Center.Y),
+                    (ulong)System.Environment.TickCount64,
+                    new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonPressed),
+                    KeyModifiers.None,
+                    clickCount: 2);
 
-            tabBarContainer.RaiseEvent(pointerEvent);
-            Dispatcher.UIThread.RunJobs();
+                tabBarContainer.RaiseEvent(pointerEvent);
+                Dispatcher.UIThread.RunJobs();
 
-            // Must NOT create a new tab
-            Assert.Single(mainVm.Tabs);
+                // Must NOT create a new tab
+                Assert.Single(mainVm.Tabs);
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
         });
     }
 
@@ -197,32 +221,40 @@ public class TabBarDoubleClickTests
             {
                 DataContext = mainVm
             };
-            window.Show();
+            try
+            {
+                window.Show();
 
-            Assert.Single(mainVm.Tabs);
+                Assert.Single(mainVm.Tabs);
 
-            var scrollViewer = window.FindControl<ScrollViewer>("TabsScrollViewer");
-            var tabBarContainer = window.FindControl<Grid>("TabBarContainer");
-            Assert.NotNull(scrollViewer);
-            Assert.NotNull(tabBarContainer);
+                var scrollViewer = window.FindControl<ScrollViewer>("TabsScrollViewer");
+                var tabBarContainer = window.FindControl<Grid>("TabBarContainer");
+                Assert.NotNull(scrollViewer);
+                Assert.NotNull(tabBarContainer);
 
-            // Simulate double-click on free space of TabsScrollViewer (e.g. at (200, 10))
-            var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
-            var pointerEvent = new PointerPressedEventArgs(
-                scrollViewer,
-                pointer,
-                window,
-                new Point(200, 10),
-                (ulong)System.Environment.TickCount64,
-                new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonPressed),
-                KeyModifiers.None,
-                clickCount: 2);
+                // Simulate double-click on free space of TabsScrollViewer (e.g. at (200, 10))
+                var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+                var pointerEvent = new PointerPressedEventArgs(
+                    scrollViewer,
+                    pointer,
+                    window,
+                    new Point(200, 10),
+                    (ulong)System.Environment.TickCount64,
+                    new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonPressed),
+                    KeyModifiers.None,
+                    clickCount: 2);
 
-            tabBarContainer.RaiseEvent(pointerEvent);
-            Dispatcher.UIThread.RunJobs();
+                tabBarContainer.RaiseEvent(pointerEvent);
+                Dispatcher.UIThread.RunJobs();
 
-            // Should create a tab
-            Assert.Equal(2, mainVm.Tabs.Count);
+                // Should create a tab
+                Assert.Equal(2, mainVm.Tabs.Count);
+            }
+            finally
+            {
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
         });
     }
 
