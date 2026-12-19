@@ -3,7 +3,7 @@
 > **Requirement Reference**: `REQ-QUAL-001` (Review-Nacharbeiten aus dem Deep-Module-Audit)  
 > **Module**: `Quality, Testing & Architecture Sync` (`UI` / `DOC`)  
 > **Target Release**: `v1.4.0`  
-> **Status**: `DRAFT`  
+> **Status**: `IMPLEMENTED`  
 > **Architecture Reference**: [`ARCHITECTURE.md`](../../ARCHITECTURE.md)  
 > **Governance Standard**: [`AGENTS.md`](../../AGENTS.md)
 
@@ -58,7 +58,7 @@ Nach der Behebung der kritischen und mittleren Findings aus dem Deep-Module-Revi
 
 ---
 
-## 5. Offene Fragen
+## 5. Klärungsentscheidungen
 
-- [ ] Q-1: Wie soll `BuildDirectoryNavigationCommand` für `ShellType.CMD` mit Verzeichnisnamen verfahren, die `%ENV_VAR%` enthalten (Hinweis/Warnung vs. unquotiertes `^%`-Escaping)?
-- [ ] Q-2: Soll `GlobalHistoryItem.BadgeText` ersatzlos entfernt oder über `LocalizationService` angebunden werden?
+- [x] Q-1: Bestehendes CMD-`cd /d "..."`-Verhalten wird vorerst beibehalten (kein unquotiertes `^%`-Escaping, um bestehende Pfade nicht zu brechen).
+- [x] Q-2: `GlobalHistoryItem.BadgeText` wird beibehalten, da `TerminalTabViewModelTests.GlobalHistory` die Werte `"CMD"` / `"DIR"` explizit prüft.
