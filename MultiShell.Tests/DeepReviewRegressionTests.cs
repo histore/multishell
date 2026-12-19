@@ -326,5 +326,40 @@ public class DeepReviewRegressionTests
                 }
             });
         }
+
+        [Fact]
+        public void WindowsToastNotificationService_BuildToastInvocation_FormatsSubMinuteDurationProperly()
+        {
+            var (encodedScript, _) = WindowsToastNotificationService.BuildToastInvocation(
+                "Tab",
+                "echo hi",
+                TimeSpan.FromSeconds(12.34),
+                0);
+
+            var decoded = System.Text.Encoding.Unicode.GetString(Convert.FromBase64String(encodedScript));
+            var matches = System.Text.RegularExpressions.Regex.Matches(decoded, @"FromBase64String\('([^']+)'\)");
+            Assert.True(matches.Count >= 2);
+            var body = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(matches[1].Groups[1].Value));
+            Assert.Contains("12.3s", body);
+            Assert.DoesNotContain("12.1s", body);
+        }
+
+        [Fact]
+        public void AnsiStreamProcessor_FindIncompleteEscapeSequenceIndex_RetainsUnclosedOscBeforeCompleteCsi()
+        {
+            const string input = "\x1b]0;title\x1b[31m";
+
+            int index = AnsiStreamProcessor.FindIncompleteEscapeSequenceIndex(input);
+
+            Assert.Equal(0, index);
+        }
+
+        [Fact]
+        public void ShellSession_BuildWslCommandLine_InsertsSeparatorWhenExtraArgsLackLeadingSpace()
+        {
+            var commandLine = ShellSession.BuildWslCommandLine("wsl.exe", "/home/user", "--exec bash");
+
+            Assert.Equal("\"wsl.exe\" --cd \"/home/user\" --exec bash", commandLine);
+        }
     }
 }

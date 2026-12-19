@@ -336,7 +336,8 @@ public static partial class LinkDetectionHelper
 
     private static bool OpenResolvedLocalPath(string resolvedPath)
     {
-        if (File.Exists(resolvedPath) && ExecutableExtensions.Contains(Path.GetExtension(resolvedPath)))
+        var normalizedForExtension = resolvedPath.TrimEnd('.', ' ');
+        if (File.Exists(resolvedPath) && ExecutableExtensions.Contains(Path.GetExtension(normalizedForExtension)))
         {
             var sysDir = Environment.GetFolderPath(Environment.SpecialFolder.System);
             var notepadPath = Path.Combine(sysDir, "notepad.exe");

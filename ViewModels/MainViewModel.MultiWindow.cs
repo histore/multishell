@@ -41,7 +41,7 @@ public partial class MainViewModel
 
         if (!IsPrimary && Tabs.Count == 0)
         {
-            _ = _windowCoordinator.CloseWindowAsync(this);
+            ObserveBackgroundTask(_windowCoordinator.CloseWindowAsync(this), "CloseWindowAsync");
         }
     }
 

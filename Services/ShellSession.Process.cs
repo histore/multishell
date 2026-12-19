@@ -81,9 +81,21 @@ public sealed partial class ShellSession
             processHandle = new SafeFileHandle(processInfo.hProcess, ownsHandle: true);
             threadHandle = new SafeFileHandle(processInfo.hThread, ownsHandle: true);
             _immediateExitCode = null;
+            // Holding processHandle open pins dwProcessId in the Windows kernel so GetProcessById cannot attach to a reused PID.
+            const int StillActiveExitCode = 259;
             try
             {
-                _process = Process.GetProcessById(processInfo.dwProcessId);
+                var attachedProcess = Process.GetProcessById(processInfo.dwProcessId);
+                if (NativeMethods.GetExitCodeProcess(processHandle, out int exitCode) && exitCode != StillActiveExitCode)
+                {
+                    attachedProcess.Dispose();
+                    _process = null;
+                    _immediateExitCode = exitCode;
+                }
+                else
+                {
+                    _process = attachedProcess;
+                }
             }
             catch (ArgumentException ex)
             {
@@ -281,6 +293,11 @@ public sealed partial class ShellSession
         }
 
         var name = token.AsSpan(1);
+        int colonIndex = name.IndexOf(':');
+        if (colonIndex >= 0)
+        {
+            name = name[..colonIndex];
+        }
         if (name.Equals("ec", StringComparison.OrdinalIgnoreCase))
         {
             return true;
@@ -335,12 +352,33 @@ public sealed partial class ShellSession
         for (int i = 0; i < commandLine.Length; i++)
         {
             char c = commandLine[i];
-            if (c == '\\' && inDoubleQuotes && i + 1 < commandLine.Length && commandLine[i + 1] == '"')
+            if (c == '\\' && inDoubleQuotes && i + 1 < commandLine.Length)
             {
-                current.Append(c);
-                current.Append(commandLine[++i]);
+                int backslashCount = 1;
+                while (i + backslashCount < commandLine.Length && commandLine[i + backslashCount] == '\\')
+                {
+                    backslashCount++;
+                }
+
+                if (i + backslashCount < commandLine.Length && commandLine[i + backslashCount] == '"')
+                {
+                    current.Append('\\', backslashCount);
+                    if (backslashCount % 2 == 1)
+                    {
+                        // Odd number of backslashes escapes the following double quote.
+                        current.Append('"');
+                        i += backslashCount;
+                    }
+                    else
+                    {
+                        // Even number of backslashes leaves the double quote unescaped for the next iteration.
+                        i += backslashCount - 1;
+                    }
+                    continue;
+                }
             }
-            else if (c == '"' && !inSingleQuotes)
+
+            if (c == '"' && !inSingleQuotes)
             {
                 inDoubleQuotes = !inDoubleQuotes;
                 current.Append(c);
@@ -376,7 +414,13 @@ public sealed partial class ShellSession
     {
         var quotedExe = FormatWin32QuotedArgument(executable);
         var quotedDir = FormatWin32QuotedArgument(Path.TrimEndingDirectorySeparator(workingDir));
-        return $"{quotedExe} --cd {quotedDir}{extraArgs}";
+        if (string.IsNullOrEmpty(extraArgs))
+        {
+            return $"{quotedExe} --cd {quotedDir}";
+        }
+        return char.IsWhiteSpace(extraArgs[0])
+            ? $"{quotedExe} --cd {quotedDir}{extraArgs}"
+            : $"{quotedExe} --cd {quotedDir} {extraArgs}";
     }
 
     /// <summary>

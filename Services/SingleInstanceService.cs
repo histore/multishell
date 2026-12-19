@@ -22,6 +22,7 @@ public class SingleInstanceService : ISingleInstanceService
     private readonly string _pipeName;
     private readonly IStartupPathResolver _pathResolver;
     private readonly Mutex? _mutex;
+    private readonly int _mutexOwnerThreadId;
     private readonly CancellationTokenSource _cts = new();
     private readonly Lock _pipeLock = new();
     private NamedPipeServerStream? _currentServer;
@@ -45,6 +46,10 @@ public class SingleInstanceService : ISingleInstanceService
         {
             _mutex = new Mutex(true, _mutexName, out bool createdNew);
             IsFirstInstance = createdNew;
+            if (createdNew)
+            {
+                _mutexOwnerThreadId = Environment.CurrentManagedThreadId;
+            }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or ApplicationException or WaitHandleCannotBeOpenedException)
         {
@@ -111,7 +116,14 @@ public class SingleInstanceService : ISingleInstanceService
 
             await server.WaitForConnectionAsync(_cts.Token).ConfigureAwait(false);
             var targetDirectory = await ReadTargetDirectoryAsync(server).ConfigureAwait(false);
-            DirectoryOpenRequested?.Invoke(targetDirectory);
+            try
+            {
+                DirectoryOpenRequested?.Invoke(targetDirectory);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SingleInstanceService] DirectoryOpenRequested subscriber failed: {ex.Message}");
+            }
             return true;
         }
         catch (OperationCanceledException)
@@ -175,6 +187,16 @@ public class SingleInstanceService : ISingleInstanceService
                 break;
             }
             builder.Append(buffer, 0, charsRead);
+        }
+
+        if (builder.Length >= MaxPipePayloadChars)
+        {
+            int extraRead = await reader.ReadAsync(buffer.AsMemory(0, 1), readCts.Token).ConfigureAwait(false);
+            if (extraRead > 0)
+            {
+                System.Diagnostics.Debug.WriteLine($"[SingleInstanceService] Rejected oversized IPC payload (>{MaxPipePayloadChars} chars).");
+                return null;
+            }
         }
 
         var message = builder.ToString();
@@ -284,7 +306,7 @@ public class SingleInstanceService : ISingleInstanceService
             }
         }
 
-        if (IsFirstInstance && _mutex != null)
+        if (IsFirstInstance && _mutex != null && Environment.CurrentManagedThreadId == _mutexOwnerThreadId)
         {
             try
             {

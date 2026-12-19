@@ -333,53 +333,80 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
 
         _languageChangedHandler = lang =>
         {
-            CurrentLanguage = lang;
-            OnPropertyChanged(nameof(Loc));
-            OnPropertyChanged(nameof(AvailableShells));
-            OnPropertyChanged(nameof(NewTabTooltip));
-            OnPropertyChanged(nameof(WindowTitle));
-            OnPropertyChanged(nameof(CloseConfirmationMessage));
-            RefreshDynamicShortcutLabels();
+            _dispatcherService.RunOnUi(() =>
+            {
+                if (_isDisposed) return;
+                CurrentLanguage = lang;
+                OnPropertyChanged(nameof(Loc));
+                OnPropertyChanged(nameof(AvailableShells));
+                OnPropertyChanged(nameof(NewTabTooltip));
+                OnPropertyChanged(nameof(WindowTitle));
+                OnPropertyChanged(nameof(CloseConfirmationMessage));
+                RefreshDynamicShortcutLabels();
+            });
         };
         _localizationService.LanguageChanged += _languageChangedHandler;
 
         _appFontSizeLevelChangedHandler = lvl =>
         {
-            AppFontSizeLevel = lvl;
-            AppFontScale = _fontSizeService.AppFontScale;
-            TriggerSaveState();
+            _dispatcherService.RunOnUi(() =>
+            {
+                if (_isDisposed) return;
+                AppFontSizeLevel = lvl;
+                AppFontScale = _fontSizeService.AppFontScale;
+                TriggerSaveState();
+            });
         };
         _fontSizeService.AppFontSizeLevelChanged += _appFontSizeLevelChangedHandler;
 
         _terminalFontSizeLevelChangedHandler = lvl =>
         {
-            TerminalFontSizeLevel = lvl;
-            TerminalFontSize = _fontSizeService.TerminalFontSize;
-            foreach (var tab in Tabs)
+            _dispatcherService.RunOnUi(() =>
             {
-                tab.UpdateFontSize(_fontSizeService.TerminalFontSize);
-            }
-            TriggerSaveState();
+                if (_isDisposed) return;
+                TerminalFontSizeLevel = lvl;
+                TerminalFontSize = _fontSizeService.TerminalFontSize;
+                foreach (var tab in Tabs)
+                {
+                    tab.UpdateFontSize(_fontSizeService.TerminalFontSize);
+                }
+                TriggerSaveState();
+            });
         };
         _fontSizeService.TerminalFontSizeLevelChanged += _terminalFontSizeLevelChangedHandler;
 
         _appThemeChangedHandler = isDark =>
         {
-            IsDarkAppTheme = isDark;
+            _dispatcherService.RunOnUi(() =>
+            {
+                if (_isDisposed) return;
+                IsDarkAppTheme = isDark;
+            });
         };
         _themeService.AppThemeChanged += _appThemeChangedHandler;
 
         _terminalThemeChangedHandler = isDark =>
         {
-            IsDarkTerminalTheme = isDark;
-            foreach (var tab in Tabs)
+            _dispatcherService.RunOnUi(() =>
             {
-                tab.UpdateTheme(isDark);
-            }
+                if (_isDisposed) return;
+                IsDarkTerminalTheme = isDark;
+                foreach (var tab in Tabs)
+                {
+                    tab.UpdateTheme(isDark);
+                }
+            });
         };
         _themeService.TerminalThemeChanged += _terminalThemeChangedHandler;
 
-        _keybindingsChangedHandler = RefreshDynamicShortcutLabels;
+        _keybindingsChangedHandler = () =>
+        {
+            _dispatcherService.RunOnUi(() =>
+            {
+                if (_isDisposed) return;
+                RefreshDynamicShortcutLabels();
+            });
+        };
         _keybindingService.KeybindingsChanged += _keybindingsChangedHandler;
         RefreshDynamicShortcutLabels();
 

@@ -49,33 +49,33 @@ public sealed class TerminalUiFeedCoordinator : IDisposable
 
         if (dispatcherService.CheckAccess())
         {
-            string batchText;
-            lock (_pendingUiFeedLock)
+            // Lock order is strictly _feedSyncLock -> _pendingUiFeedLock to preserve chunk ordering and avoid deadlocks.
+            lock (_feedSyncLock)
             {
                 if (_isDisposed) return;
 
-                if (_pendingUiFeedBuffer.Length > 0)
+                string batchText;
+                lock (_pendingUiFeedLock)
                 {
-                    _pendingUiFeedBuffer.Append(textToFeed);
-                    batchText = _pendingUiFeedBuffer.ToString();
-                    _pendingUiFeedBuffer.Clear();
-                    TrimPendingBufferCapacityLocked();
-                    _isUiFeedScheduled = false;
-                }
-                else
-                {
-                    batchText = textToFeed;
-                }
-            }
+                    if (_isDisposed) return;
 
-            if (!_isDisposed)
-            {
-                lock (_feedSyncLock)
-                {
-                    if (!_isDisposed)
+                    if (_pendingUiFeedBuffer.Length > 0)
                     {
-                        terminalModel.Feed(batchText);
+                        _pendingUiFeedBuffer.Append(textToFeed);
+                        batchText = _pendingUiFeedBuffer.ToString();
+                        _pendingUiFeedBuffer.Clear();
+                        TrimPendingBufferCapacityLocked();
+                        _isUiFeedScheduled = false;
                     }
+                    else
+                    {
+                        batchText = textToFeed;
+                    }
+                }
+
+                if (!_isDisposed)
+                {
+                    terminalModel.Feed(batchText);
                 }
             }
         }
@@ -106,25 +106,25 @@ public sealed class TerminalUiFeedCoordinator : IDisposable
     {
         if (_isDisposed) return;
 
-        string batchText;
-        lock (_pendingUiFeedLock)
+        // Lock order is strictly _feedSyncLock -> _pendingUiFeedLock to preserve chunk ordering and avoid deadlocks.
+        lock (_feedSyncLock)
         {
-            _isUiFeedScheduled = false;
-            if (_isDisposed || _pendingUiFeedBuffer.Length == 0) return;
+            if (_isDisposed) return;
 
-            batchText = _pendingUiFeedBuffer.ToString();
-            _pendingUiFeedBuffer.Clear();
-            TrimPendingBufferCapacityLocked();
-        }
-
-        if (!_isDisposed)
-        {
-            lock (_feedSyncLock)
+            string batchText;
+            lock (_pendingUiFeedLock)
             {
-                if (!_isDisposed)
-                {
-                    terminalModel.Feed(batchText);
-                }
+                _isUiFeedScheduled = false;
+                if (_isDisposed || _pendingUiFeedBuffer.Length == 0) return;
+
+                batchText = _pendingUiFeedBuffer.ToString();
+                _pendingUiFeedBuffer.Clear();
+                TrimPendingBufferCapacityLocked();
+            }
+
+            if (!_isDisposed)
+            {
+                terminalModel.Feed(batchText);
             }
         }
     }
@@ -155,11 +155,15 @@ public sealed class TerminalUiFeedCoordinator : IDisposable
         if (_isDisposed) return;
         _isDisposed = true;
 
-        lock (_pendingUiFeedLock)
+        // Acquire _feedSyncLock first so Dispose() waits for any in-flight terminalModel.Feed() call to finish.
+        lock (_feedSyncLock)
         {
-            _pendingUiFeedBuffer.Clear();
-            _pendingUiFeedBuffer.Capacity = 0;
-            _isUiFeedScheduled = false;
+            lock (_pendingUiFeedLock)
+            {
+                _pendingUiFeedBuffer.Clear();
+                _pendingUiFeedBuffer.Capacity = 0;
+                _isUiFeedScheduled = false;
+            }
         }
     }
 }

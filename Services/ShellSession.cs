@@ -32,7 +32,12 @@ public sealed partial class ShellSession : IShellSession
 
     public Guid SessionId { get; } = Guid.NewGuid();
     public string Title { get; }
-    public string? WorkingDirectory { get; private set; }
+    public string? WorkingDirectory
+    {
+        get => _workingDirectory;
+        private set => _workingDirectory = value;
+    }
+    private volatile string? _workingDirectory;
     public ShellType ShellType => _shellType;
     public string? CustomExecutable => _customExecutable;
     public string? CustomArguments => _customArguments;
@@ -119,7 +124,7 @@ public sealed partial class ShellSession : IShellSession
 
     public void Send(byte[] input)
     {
-        if (Volatile.Read(ref _disposed) != 0) return;
+        if (input == null || input.Length == 0 || Volatile.Read(ref _disposed) != 0) return;
 
         try
         {
@@ -146,15 +151,22 @@ public sealed partial class ShellSession : IShellSession
             var pty = _pseudoConsole;
             if (pty == null || pty.IsClosed || pty.IsInvalid) return;
 
-            _lastResize = (cols, rows);
-
             bool refAdded = false;
+            int resizeResult = -1;
             try
             {
                 pty.DangerousAddRef(ref refAdded);
                 if (refAdded)
                 {
-                    NativeMethods.ResizePseudoConsole(pty.DangerousGetHandle(), new Coord((short)cols, (short)rows));
+                    resizeResult = NativeMethods.ResizePseudoConsole(pty.DangerousGetHandle(), new Coord((short)cols, (short)rows));
+                    if (resizeResult == 0)
+                    {
+                        _lastResize = (cols, rows);
+                    }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[ShellSession.Resize] ResizePseudoConsole failed with HRESULT 0x{resizeResult:X8}");
+                    }
                 }
             }
             catch (ObjectDisposedException)

@@ -547,7 +547,7 @@
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="vm:TerminalTabViewModel">
+                    <DataTemplate x:DataType="vm:TerminalTabViewModel">
                         <views:TerminalTabView IsVisible="{Binding IsSelected}"
                                                HorizontalAlignment="Stretch"
                                                VerticalAlignment="Stretch" />

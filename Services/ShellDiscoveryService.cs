@@ -104,7 +104,7 @@ public class ShellDiscoveryService : IShellDiscoveryService
 
         // 3. Common user install locations (Scoop, WinGet, Cargo)
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (trimmedName.Equals("nu.exe", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(userProfile) && trimmedName.Equals("nu.exe", StringComparison.OrdinalIgnoreCase))
         {
             var cargoNu = Path.Combine(userProfile, ".cargo", "bin", "nu.exe");
             if (File.Exists(cargoNu)) return cargoNu;

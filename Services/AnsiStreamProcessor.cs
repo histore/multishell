@@ -83,11 +83,19 @@ public sealed partial class AnsiStreamProcessor
                 {
                     var overflow = _streamBuffer.ToString();
                     _streamBuffer.Clear();
-                    var oscIdx = Math.Max(
-                        overflow.LastIndexOf("\x1b]", StringComparison.Ordinal),
-                        overflow.LastIndexOf('\u009d'));
+                    var osc7Idx = overflow.LastIndexOf("\x1b]", StringComparison.Ordinal);
+                    var oscC1Idx = overflow.LastIndexOf('\u009d');
+                    var oscIdx = Math.Max(osc7Idx, oscC1Idx);
                     var escIdx = overflow.LastIndexOf('\x1b');
-                    var dropIdx = Math.Max(oscIdx, escIdx);
+                    int dropIdx;
+                    if (oscIdx >= 0 && !HasStringTerminator(overflow, oscIdx == oscC1Idx ? oscIdx + 1 : oscIdx + 2))
+                    {
+                        dropIdx = oscIdx;
+                    }
+                    else
+                    {
+                        dropIdx = Math.Max(oscIdx, escIdx);
+                    }
                     if (dropIdx >= 0)
                     {
                         overflow = overflow[..dropIdx];
@@ -206,7 +214,18 @@ public sealed partial class AnsiStreamProcessor
                 char ch = text[i];
                 if (ch >= 0x40 && ch <= 0x7E)
                 {
-                    // CSI is complete!
+                    // CSI is complete; verify no earlier unclosed OSC/C1 sequence precedes it.
+                    int earlierOsc7 = text.LastIndexOf("\x1b]", lastEsc, StringComparison.Ordinal);
+                    int earlierOscC1 = text.LastIndexOf('\u009d', lastEsc);
+                    int earlierOsc = Math.Max(earlierOsc7, earlierOscC1);
+                    if (earlierOsc >= 0)
+                    {
+                        int searchFrom = earlierOsc == earlierOscC1 ? earlierOsc + 1 : earlierOsc + 2;
+                        if (!HasStringTerminator(text, searchFrom))
+                        {
+                            return earlierOsc;
+                        }
+                    }
                     return -1;
                 }
             }

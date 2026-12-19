@@ -88,7 +88,7 @@ public sealed class WindowsToastNotificationService : IToastNotificationService
         var truncatedCmd = command.Length > 60 ? command[..57] + "..." : command;
         var durationText = duration.TotalSeconds >= 60
             ? $"{(int)duration.TotalMinutes}m {duration.Seconds}s"
-            : $"{duration.TotalSeconds:0.1}s";
+            : $"{duration.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}s";
 
         var titleText = $"MultiShell: {tabTitle} ({status})";
         var bodyText = $"\"{truncatedCmd}\" ({durationText})";

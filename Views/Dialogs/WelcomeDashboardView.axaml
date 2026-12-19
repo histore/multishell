@@ -71,7 +71,7 @@
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="vm:TerminalProfileItemViewModel">
+                                <DataTemplate x:DataType="vm:TerminalProfileItemViewModel">
                                     <Button Command="{Binding $parent[dialogs:WelcomeDashboardView].((vm:MainViewModel)DataContext).AddNewTabWithProfileCommand}"
                                             CommandParameter="{Binding}"
                                             IsEnabled="{Binding IsAvailable}"
@@ -157,7 +157,7 @@
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="vm:ClosedTabItemViewModel">
+                                <DataTemplate x:DataType="vm:ClosedTabItemViewModel">
                                     <Border Margin="0,0,12,12"
                                             Width="210"
                                             Background="{DynamicResource AppSurfaceBackground}"

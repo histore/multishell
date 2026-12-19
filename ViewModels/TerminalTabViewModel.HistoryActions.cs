@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Text;
 using CommunityToolkit.Mvvm.Input;
@@ -43,7 +44,7 @@ public partial class TerminalTabViewModel
 
         var commandWithEnter = clean.EndsWith('\r') || clean.EndsWith('\n') ? clean : clean + "\r";
         var bytes = Encoding.UTF8.GetBytes(commandWithEnter);
-        ActiveSession.Send(bytes);
+        TrySendToActiveSession(bytes);
     }
 
     /// <summary>
@@ -58,7 +59,7 @@ public partial class TerminalTabViewModel
         if (string.IsNullOrWhiteSpace(clean)) return;
         var bytes = Encoding.UTF8.GetBytes(clean);
         TrackInputBuffer(bytes);
-        ActiveSession.Send(bytes);
+        TrySendToActiveSession(bytes);
     }
 
     [RelayCommand]
@@ -74,7 +75,7 @@ public partial class TerminalTabViewModel
             CheckForDirectoryChangeCommand(command.Trim(), pane);
         }
 
-        ActiveSession.Send(Encoding.UTF8.GetBytes(command));
+        TrySendToActiveSession(Encoding.UTF8.GetBytes(command));
     }
 
     /// <summary>
@@ -88,7 +89,22 @@ public partial class TerminalTabViewModel
         string command = BuildDirectoryNavigationCommand(directory, appendSubmitNewline: false);
         var bytes = Encoding.UTF8.GetBytes(command);
         TrackInputBuffer(bytes);
-        ActiveSession.Send(bytes);
+        TrySendToActiveSession(bytes);
+    }
+
+    private void TrySendToActiveSession(byte[] bytes)
+    {
+        var session = ActiveSession;
+        if (session == null) return;
+
+        try
+        {
+            session.Send(bytes);
+        }
+        catch (Exception ex) when (ex is IOException or System.ObjectDisposedException or System.InvalidOperationException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[TerminalTabViewModel.HistoryActions] ActiveSession.Send ignored: {ex.Message}");
+        }
     }
 
     private static string SanitizeSingleLineInputPayload(string text)
@@ -171,9 +187,12 @@ public partial class TerminalTabViewModel
         }
     }
 
+    private static readonly char[] ShellMetacharacters =
+        [' ', '\t', ';', '&', '|', '<', '>', '(', ')', '$', '`', '\'', '^', '%', '"'];
+
     /// <summary>
     /// Inserts a file or folder path into the active terminal prompt without a newline,
-    /// automatically quoting the path if it contains spaces.
+    /// automatically quoting the path if it contains spaces or shell metacharacters.
     /// </summary>
     [RelayCommand]
     public void InsertPath(string? path)
@@ -182,13 +201,28 @@ public partial class TerminalTabViewModel
 
         var clean = SanitizeSingleLineInputPayload(path.Trim());
         if (string.IsNullOrWhiteSpace(clean)) return;
-        var formatted = clean.Contains(' ') && !clean.StartsWith('"') && !clean.EndsWith('"')
-            ? $"\"{clean}\""
-            : clean;
+
+        var alreadyWrapped = clean.Length >= 2 && clean.StartsWith('"') && clean.EndsWith('"');
+        var inner = alreadyWrapped ? clean[1..^1] : clean;
+        string formatted;
+        if (alreadyWrapped || inner.IndexOfAny(ShellMetacharacters) >= 0)
+        {
+            formatted = ShellType switch
+            {
+                ShellType.CMD => $"\"{inner.Replace("\"", string.Empty)}\"",
+                ShellType.WSL => $"\"{inner.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("$", "\\$").Replace("`", "\\`")}\"",
+                ShellType.NuShell => $"\"{inner.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"",
+                _ => $"\"{EscapePowerShellDoubleQuoted(inner)}\""
+            };
+        }
+        else
+        {
+            formatted = clean;
+        }
 
         var bytes = Encoding.UTF8.GetBytes(formatted);
         TrackInputBuffer(bytes);
-        ActiveSession.Send(bytes);
+        TrySendToActiveSession(bytes);
         FocusTerminalRequested?.Invoke();
     }
 

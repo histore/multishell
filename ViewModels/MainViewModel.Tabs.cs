@@ -314,7 +314,7 @@ public partial class MainViewModel
 
         if (!IsPrimary && Tabs.Count == 0 && _windowCoordinator != null)
         {
-            _ = _windowCoordinator.CloseWindowAsync(this);
+            ObserveBackgroundTask(_windowCoordinator.CloseWindowAsync(this), "CloseWindowAsync");
         }
     }
 
@@ -351,7 +351,18 @@ public partial class MainViewModel
 
     private void OnTabUndockRequested(TerminalTabViewModel tab)
     {
-        _ = UndockTabAsync(tab);
+        ObserveBackgroundTask(UndockTabAsync(tab), "UndockTabAsync");
+    }
+
+    private static void ObserveBackgroundTask(Task task, string operationName)
+    {
+        if (task.IsCompletedSuccessfully) return;
+        _ = task.ContinueWith(
+            static (t, op) => System.Diagnostics.Debug.WriteLine($"[MainViewModel.{op}] Background task failed: {t.Exception?.GetBaseException().Message}"),
+            operationName,
+            System.Threading.CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 
     /// <summary>
