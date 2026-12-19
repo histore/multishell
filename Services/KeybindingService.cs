@@ -138,6 +138,23 @@ public sealed class KeybindingService : IKeybindingService
                 continue;
             }
 
+            // Fast path when no custom overrides are configured: avoid per-keystroke list allocations.
+            if (snapshot.Count == 0)
+            {
+                if (defaultMatch == null)
+                {
+                    foreach (var defaultGesture in def.DefaultGestures)
+                    {
+                        if (defaultGesture.Normalize().Equals(normalizedGesture))
+                        {
+                            defaultMatch = def.ActionId;
+                            break;
+                        }
+                    }
+                }
+                continue;
+            }
+
             var resolved = ResolveEffectiveGesturesInternal(def, snapshot, context);
             foreach (var entry in resolved.Entries)
             {

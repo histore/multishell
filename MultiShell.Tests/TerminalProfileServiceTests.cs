@@ -286,4 +286,32 @@ public class TerminalProfileServiceTests : IDisposable
         Assert.False(changed);
         Assert.False(File.Exists(_tempFile));
     }
+
+    [Fact]
+    public async Task AddProfileAsync_WhenPersistenceFails_DoesNotCommitInMemoryOrFireProfilesChanged()
+    {
+        var blockingDir = Path.Combine(Path.GetTempPath(), $"MultiShell_ProfileBlockDir_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(blockingDir);
+        try
+        {
+            using var service = new TerminalProfileService(blockingDir);
+            int initialCount = service.GetProfiles().Count;
+            bool changed = false;
+            service.ProfilesChanged += () => changed = true;
+
+            var newProfile = new TerminalProfile(Guid.NewGuid(), "ShouldNotCommit", "cmd.exe");
+            await service.AddProfileAsync(newProfile);
+
+            Assert.False(changed);
+            Assert.Equal(initialCount, service.GetProfiles().Count);
+            Assert.DoesNotContain(service.GetProfiles(), p => p.Id == newProfile.Id);
+        }
+        finally
+        {
+            if (Directory.Exists(blockingDir))
+            {
+                Directory.Delete(blockingDir, recursive: true);
+            }
+        }
+    }
 }

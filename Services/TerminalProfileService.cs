@@ -138,6 +138,7 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
     {
         ArgumentNullException.ThrowIfNull(profile);
         var normalized = NormalizeProfile(profile);
+        bool saved;
         using (await _gate.EnterAsync(cancellationToken).ConfigureAwait(false))
         {
             List<TerminalProfile> nextProfiles;
@@ -149,10 +150,16 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
                 }
                 nextProfiles = [.. _profiles, normalized];
             }
-            await SaveSnapshotAsync(nextProfiles, cancellationToken).ConfigureAwait(false);
-            ReplaceProfiles(nextProfiles);
+            saved = await SaveSnapshotAsync(nextProfiles, cancellationToken).ConfigureAwait(false);
+            if (saved)
+            {
+                ReplaceProfiles(nextProfiles);
+            }
         }
-        ProfilesChanged?.Invoke();
+        if (saved)
+        {
+            ProfilesChanged?.Invoke();
+        }
     }
 
     public async Task UpdateProfileAsync(TerminalProfile profile, CancellationToken cancellationToken = default)
@@ -175,8 +182,11 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
             }
             if (updated && nextProfiles != null)
             {
-                await SaveSnapshotAsync(nextProfiles, cancellationToken).ConfigureAwait(false);
-                ReplaceProfiles(nextProfiles);
+                updated = await SaveSnapshotAsync(nextProfiles, cancellationToken).ConfigureAwait(false);
+                if (updated)
+                {
+                    ReplaceProfiles(nextProfiles);
+                }
             }
         }
         if (updated)
@@ -203,8 +213,11 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
             }
             if (removed && nextProfiles != null)
             {
-                await SaveSnapshotAsync(nextProfiles, cancellationToken).ConfigureAwait(false);
-                ReplaceProfiles(nextProfiles);
+                removed = await SaveSnapshotAsync(nextProfiles, cancellationToken).ConfigureAwait(false);
+                if (removed)
+                {
+                    ReplaceProfiles(nextProfiles);
+                }
             }
         }
         if (removed)
@@ -216,13 +229,20 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
 
     public async Task ResetToDefaultsAsync(CancellationToken cancellationToken = default)
     {
+        bool saved;
         using (await _gate.EnterAsync(cancellationToken).ConfigureAwait(false))
         {
             var defaults = CreateDefaultProfiles();
-            await SaveSnapshotAsync(defaults, cancellationToken).ConfigureAwait(false);
-            ReplaceProfiles(defaults);
+            saved = await SaveSnapshotAsync(defaults, cancellationToken).ConfigureAwait(false);
+            if (saved)
+            {
+                ReplaceProfiles(defaults);
+            }
         }
-        ProfilesChanged?.Invoke();
+        if (saved)
+        {
+            ProfilesChanged?.Invoke();
+        }
     }
 
     public async Task LoadProfilesAsync(CancellationToken cancellationToken = default)
@@ -344,12 +364,13 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
             IsBuiltIn: true));
     }
 
-    private async Task SaveSnapshotAsync(List<TerminalProfile> profilesSnapshot, CancellationToken cancellationToken = default)
+    private async Task<bool> SaveSnapshotAsync(List<TerminalProfile> profilesSnapshot, CancellationToken cancellationToken = default)
     {
         try
         {
             var json = JsonSerializer.Serialize(profilesSnapshot, MultiShellJsonSerializerContext.Default.ListTerminalProfile);
             await AtomicFileHelper.WriteAllTextAtomicAsync(_filePath, json, cancellationToken).ConfigureAwait(false);
+            return true;
         }
         catch (OperationCanceledException)
         {
@@ -358,6 +379,7 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
             System.Diagnostics.Debug.WriteLine($"Failed to save terminal profiles: {ex.Message}");
+            return false;
         }
     }
 
