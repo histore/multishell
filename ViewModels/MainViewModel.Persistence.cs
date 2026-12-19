@@ -371,6 +371,7 @@ public partial class MainViewModel
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException or ObjectDisposedException)
         {
             System.Diagnostics.Debug.WriteLine($"[MainViewModel.Persistence] Debounced save failed: {ex.Message}");
+            UpdatePersistenceErrorState(hasError: true);
         }
     }
 
@@ -401,9 +402,12 @@ public partial class MainViewModel
         try
         {
             bool saved = false;
-            Task.Run(async () => saved = await _persistenceService.TrySaveStateAsync(workspaceState).ConfigureAwait(false))
+            bool completed = Task.Run(async () => saved = await _persistenceService.TrySaveStateAsync(workspaceState).ConfigureAwait(false))
                 .Wait(TimeSpan.FromSeconds(2));
-            UpdatePersistenceErrorState(!saved);
+            if (completed)
+            {
+                UpdatePersistenceErrorState(!saved);
+            }
         }
         catch (Exception ex) when (ex is AggregateException or OperationCanceledException or System.IO.IOException or UnauthorizedAccessException)
         {

@@ -681,7 +681,6 @@ public partial class MainViewModel
             bool saved = await _keybindingPersistenceService.TrySaveConfigAsync(config, cancellationToken);
             if (!saved)
             {
-                RollbackOverrides(previousConfig);
                 throw new System.IO.IOException("Failed to persist keybindings configuration.");
             }
         }

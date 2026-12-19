@@ -58,8 +58,10 @@ public partial class TerminalTabViewModel
         var clean = SanitizeSingleLineInputPayload(command.Trim());
         if (string.IsNullOrWhiteSpace(clean)) return;
         var bytes = Encoding.UTF8.GetBytes(clean);
-        TrackInputBuffer(bytes);
-        TrySendToActiveSession(bytes);
+        if (TrySendToActiveSession(bytes))
+        {
+            TrackInputBuffer(bytes);
+        }
     }
 
     [RelayCommand]
@@ -88,22 +90,26 @@ public partial class TerminalTabViewModel
 
         string command = BuildDirectoryNavigationCommand(directory, appendSubmitNewline: false);
         var bytes = Encoding.UTF8.GetBytes(command);
-        TrackInputBuffer(bytes);
-        TrySendToActiveSession(bytes);
+        if (TrySendToActiveSession(bytes))
+        {
+            TrackInputBuffer(bytes);
+        }
     }
 
-    private void TrySendToActiveSession(byte[] bytes)
+    private bool TrySendToActiveSession(byte[] bytes)
     {
         var session = ActiveSession;
-        if (session == null) return;
+        if (session == null) return false;
 
         try
         {
             session.Send(bytes);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or System.ObjectDisposedException or System.InvalidOperationException)
         {
             System.Diagnostics.Debug.WriteLine($"[TerminalTabViewModel.HistoryActions] ActiveSession.Send ignored: {ex.Message}");
+            return false;
         }
     }
 
@@ -221,8 +227,10 @@ public partial class TerminalTabViewModel
         }
 
         var bytes = Encoding.UTF8.GetBytes(formatted);
-        TrackInputBuffer(bytes);
-        TrySendToActiveSession(bytes);
+        if (TrySendToActiveSession(bytes))
+        {
+            TrackInputBuffer(bytes);
+        }
         FocusTerminalRequested?.Invoke();
     }
 

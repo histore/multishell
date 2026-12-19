@@ -45,9 +45,6 @@ public sealed class WindowsToastNotificationService : IToastNotificationService,
     {
         if (Volatile.Read(ref _disposed) != 0) return;
 
-        var token = RegisterPendingActivation(onActivated);
-        Action? oneShotActivation = token == Guid.Empty ? null : () => TryTriggerActivation(token);
-
         var (titleText, bodyText) = BuildNotificationText(
             tabTitle ?? string.Empty,
             command ?? string.Empty,
@@ -58,8 +55,11 @@ public sealed class WindowsToastNotificationService : IToastNotificationService,
             _localizationService?["Process_Notification_ExitCode"] ?? "{0} (Exit code {1})");
 
         // Prefer native presenter (zero powershell.exe spawn) when configured/available.
+        // Only register pending activation callbacks when a native presenter can actually invoke them.
         if (NativeNotifier != null)
         {
+            var token = RegisterPendingActivation(onActivated);
+            Action? oneShotActivation = token == Guid.Empty ? null : () => TryTriggerActivation(token);
             try
             {
                 if (NativeNotifier(titleText, bodyText, exitCode, oneShotActivation))
@@ -70,6 +70,11 @@ public sealed class WindowsToastNotificationService : IToastNotificationService,
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException or ObjectDisposedException or ArgumentException or NotSupportedException)
             {
                 System.Diagnostics.Debug.WriteLine($"[WindowsToastNotificationService] Native notifier failed, falling back: {ex.Message}");
+            }
+
+            if (token != Guid.Empty)
+            {
+                _pendingActivations.TryRemove(token, out _);
             }
         }
 
