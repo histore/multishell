@@ -31,12 +31,13 @@ public sealed partial class ShellSession
         byte[] buffer = ArrayPool<byte>.Shared.Rent(4096);
         try
         {
-            while (!ct.IsCancellationRequested)
+            while (!ct.IsCancellationRequested && Volatile.Read(ref _disposed) == 0)
             {
                 int bytesRead = stream.Read(buffer, 0, buffer.Length);
-                if (bytesRead == 0) break;
+                if (bytesRead == 0 || Volatile.Read(ref _disposed) != 0) break;
                 ReadOnlyMemory<byte> data = buffer.AsMemory(0, bytesRead);
                 CheckForOscSequences(data.Span);
+                if (Volatile.Read(ref _disposed) != 0) break;
                 DataReceived?.Invoke(data);
             }
         }
@@ -71,6 +72,8 @@ public sealed partial class ShellSession
         }
 
         // Invoke external event subscribers outside _oscBufferLock to prevent lock-inversion deadlocks
+        if (Volatile.Read(ref _disposed) != 0) return;
+
         if (completedCodes != null)
         {
             foreach (var code in completedCodes)

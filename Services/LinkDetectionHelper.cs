@@ -258,7 +258,18 @@ public static partial class LinkDetectionHelper
     {
         if (PathResolutionCache.Count > 1000)
         {
-            PathResolutionCache.Clear();
+            foreach (var entry in PathResolutionCache)
+            {
+                if (timestamp - entry.Value.Timestamp >= CacheTtlMs)
+                {
+                    PathResolutionCache.TryRemove(entry.Key, out _);
+                }
+            }
+
+            if (PathResolutionCache.Count > 1000)
+            {
+                PathResolutionCache.Clear();
+            }
         }
         PathResolutionCache[key] = (exists, fullPath, timestamp);
     }

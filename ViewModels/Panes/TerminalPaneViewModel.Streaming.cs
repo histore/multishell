@@ -36,7 +36,7 @@ public partial class TerminalPaneViewModel
                 {
                     IsExecuting = true;
                     _commandStartTime ??= DateTime.UtcNow;
-                    UpdateExecutionStatusBadge("● ", "Process_Activity_Active", "Active");
+                    UpdateExecutionStatusBadge("● ", "Process_Activity_Active");
                 }
             });
         }
@@ -70,7 +70,7 @@ public partial class TerminalPaneViewModel
         {
             if (_isDisposed || !IsExecuting) return;
             PaneIsOutputActive = false;
-            UpdateExecutionStatusBadge("○ ", "Process_Activity_Waiting", "Waiting for input");
+            UpdateExecutionStatusBadge("○ ", "Process_Activity_Waiting");
         });
     }
 
@@ -105,7 +105,7 @@ public partial class TerminalPaneViewModel
         {
             if (_isDisposed) return;
             IsExecuting = true;
-            UpdateExecutionStatusBadge("● ", "Process_Activity_Active", "Active");
+            UpdateExecutionStatusBadge("● ", "Process_Activity_Active");
         });
 
         if (!ReferenceEquals(Tab.TerminalModel, TerminalModel))
@@ -114,10 +114,9 @@ public partial class TerminalPaneViewModel
         }
     }
 
-    private void UpdateExecutionStatusBadge(string symbol, string locKey, string fallback)
+    private void UpdateExecutionStatusBadge(string symbol, string locKey)
     {
-        var label = Tab.Loc != null ? Tab.Loc[locKey] : fallback;
-        ExecutionStatusBadge = symbol + label;
+        ExecutionStatusBadge = symbol + Tab.Loc[locKey];
         FloatingHudBadge = ExecutionStatusBadge;
     }
 
