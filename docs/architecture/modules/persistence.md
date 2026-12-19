@@ -33,9 +33,15 @@ The Workspace State Persistence module provides reliable, atomic serialization a
 
 ### 2.2 Contracts (`Services/ITabStatePersistenceService.cs`)
 * **`SaveStateAsync(WorkspaceState state, CancellationToken cancellationToken = default)`**:
-  * Serializes and writes workspace snapshot to disk atomically.
+  * Serializes and writes workspace snapshot to disk atomically (delegates to `TrySaveStateAsync`).
+* **`TrySaveStateAsync(WorkspaceState state, CancellationToken cancellationToken = default)`** (`FEAT-PERSIST-001`):
+  * Returns `Task<bool>` (`false` on IO/ACL/JSON failure; `OperationCanceledException` propagates). Backed by a backward-compatible default interface implementation.
 * **`LoadStateAsync(CancellationToken cancellationToken = default)`**:
-  * Reads and deserializes saved workspace snapshot; returns default empty state if the file does not exist or is corrupted.
+  * Reads and deserializes saved workspace snapshot; returns `null` if the file does not exist or is corrupted.
+* **`Services/AsyncOperationGate.cs`**:
+  * Shared `IDisposable` helper used by `TabStatePersistenceService`, `KeybindingPersistenceService`, and `TerminalProfileService` to serialize async file operations and defer `SemaphoreSlim` disposal until all in-flight calls complete.
+* **Error State (`MainViewModel.HasPersistenceError`)**:
+  * Deduplicated, throttled flag updated by `SaveStateDebouncedAsync` (on `false` or caught persistence exception) and `SaveCurrentStateSynchronously` (only when the bounded 2s wait completes).
 
 ## 3. High-Performance AOT Serialization
 * **`MultiShellJsonSerializerContext.cs`**:

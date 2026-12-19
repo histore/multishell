@@ -18,7 +18,7 @@ MultiShell integrates quick-access developer utilities directly into the termina
 * **Path-Bound Storage**:
   * Command history is decoupled from tab instances and bound directly to normalized filesystem directory paths.
   * Normalizes Windows paths (case-insensitive, strips non-root trailing directory separators, resolves relative paths).
-  * Automatically bounds command history to a maximum of 100 entries per path using FIFO pruning for older items.
+  * Automatically bounds command history to a maximum of 100 entries per path using FIFO pruning with `O(1)` reference counting (`_commandRefCounts`) for global cleanup.
   * Preserves Most Recently Used (MRU) order without duplicates: re-executing an existing command pushes it to the newest position.
   * Ignores internal shell setup / hook commands via `TerminalTabViewModel.IsInternalConfigurationCommand` and masks sensitive credentials (API tokens, bearer headers, passwords) via `ShellCommandFilter` prior to persistence (`QLT-02`).
 * **Live Multi-Tab Dynamic Synchronization**:

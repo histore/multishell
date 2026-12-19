@@ -68,12 +68,14 @@ ConPTY streaming delivers arbitrary byte buffers over anonymous pipes. Multi-byt
 * **Evaluation Order & Origin Directory Attribution**: In `ShellSession.CheckForOscSequences`, `OSC 133;E` is evaluated before `OSC 9;9` / `OSC 7`. This ensures that directory navigation commands (`cd <path>`) trigger `CommandExecuted` while the pending origin directory is preserved, preventing commands from being misattributed to their destination directory.
 
 ### 4.3 Safe Disposal, Launch Hardening & Leak-Free Teardown
-* **Process Launch Hardening**: Resolves absolute shell executable paths to prevent binary planting and escapes trailing backslashes safely before quoting command-line arguments (`SEC-04`, `SEC-05`). Toast notifications (`WindowsToastNotificationService`) sanitize payloads to prevent PowerShell code injection (`SEC-01`).
+* **Process Launch Hardening**: Resolves absolute shell executable paths to prevent binary planting, checks `GetExitCodeProcess` while `processHandle` pins `dwProcessId`, handles PowerShell colon-syntax flags and backslash parity, guarantees separator spacing in `BuildWslCommandLine`, and escapes trailing backslashes safely before quoting command-line arguments (`SEC-04`, `SEC-05`).
+* **Notifications (`WindowsToastNotificationService`, `FEAT-UI-012`)**: Provides a NativeAOT-safe `NativeNotifier` seam ahead of the sanitized PowerShell toast fallback (`SEC-01`), with a TTL-bounded one-shot `ConcurrentDictionary<Guid, ...>` activation registry (registered only when `NativeNotifier != null` and cleared on fallback failure or `Dispose()`).
 On tab closure or application exit:
-1. ConPTY pseudo console is released via `ClosePseudoConsole`.
-2. Asynchronous pipe cancellation tokens are triggered.
+1. ConPTY pseudo console is released via `ClosePseudoConsole`; `Resize` caches dimensions only after `HRESULT == 0`.
+2. Asynchronous pipe cancellation tokens are triggered and output callbacks guard on `Volatile.Read(ref _disposed)`.
 3. Pipe stream handles (`SafeFileHandle`) are explicitly disposed.
-4. The underlying process and any child processes are terminated cleanly to avoid orphan background processes.
+4. `TerminalUiFeedCoordinator` enforces strict `_feedSyncLock -> _pendingUiFeedLock` lock ordering across `ProcessAndFeed`, `Flush`, and `Dispose`.
+5. The underlying process and any child processes are terminated cleanly to avoid orphan background processes.
 
 ### 4.4 Zero-Allocation Stream Buffer Pooling
 In `ShellSession.Streams.cs`, ConPTY standard output reading rents temporary byte buffers via `ArrayPool<byte>.Shared.Rent(4096)` and guarantees their return via a `finally` block upon read completion. This prevents continuous Gen0/Gen1 garbage collection thrashing during sustained high-throughput console streaming (e.g., large test runs or build outputs).
