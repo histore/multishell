@@ -1,21 +1,34 @@
 using System;
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace MultiShell.Services;
 
 /// <summary>
-/// Platform-native desktop notification service for Windows (REQ-TERM-012).
-/// Dispatches toast notifications for long-running processes via Windows notification APIs.
+/// Platform-native desktop notification service for Windows (REQ-TERM-012, FEAT-UI-012).
+/// Dispatches toast notifications for long-running processes with one-shot activation tracking.
 /// </summary>
-public sealed class WindowsToastNotificationService : IToastNotificationService
+public sealed class WindowsToastNotificationService : IToastNotificationService, IDisposable
 {
+    private const long ActivationTtlMs = 300_000;
+
     private readonly ILocalizationService? _localizationService;
+    private readonly ConcurrentDictionary<Guid, (Action Callback, long CreatedAtTick)> _pendingActivations = new();
+    private int _disposed;
 
     internal Func<ProcessStartInfo, Process?>? ProcessStarter { get; set; }
+
+    /// <summary>
+    /// Optional native notification presenter invoked before the PowerShell fallback.
+    /// Parameters: title, body, exitCode, oneShotActivationCallback. Return true if handled.
+    /// </summary>
+    internal Func<string, string, int, Action?, bool>? NativeNotifier { get; set; }
 
     public WindowsToastNotificationService(ILocalizationService? localizationService = null)
     {
@@ -30,13 +43,41 @@ public sealed class WindowsToastNotificationService : IToastNotificationService
         int exitCode,
         Action? onActivated = null)
     {
-        // Note: transient WinRT PowerShell toast dispatch does not host a persistent COM activation server,
-        // so onActivated cannot be invoked out-of-process without an installed AppUserModelID shortcut.
+        if (Volatile.Read(ref _disposed) != 0) return;
+
+        var token = RegisterPendingActivation(onActivated);
+        Action? oneShotActivation = token == Guid.Empty ? null : () => TryTriggerActivation(token);
+
+        var (titleText, bodyText) = BuildNotificationText(
+            tabTitle ?? string.Empty,
+            command ?? string.Empty,
+            duration,
+            exitCode,
+            _localizationService?["Process_Activity_Success"] ?? "Success",
+            _localizationService?["Process_Activity_Failed"] ?? "Failed",
+            _localizationService?["Process_Notification_ExitCode"] ?? "{0} (Exit code {1})");
+
+        // Prefer native presenter (zero powershell.exe spawn) when configured/available.
+        if (NativeNotifier != null)
+        {
+            try
+            {
+                if (NativeNotifier(titleText, bodyText, exitCode, oneShotActivation))
+                {
+                    return;
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException or ObjectDisposedException or ArgumentException or NotSupportedException)
+            {
+                System.Diagnostics.Debug.WriteLine($"[WindowsToastNotificationService] Native notifier failed, falling back: {ex.Message}");
+            }
+        }
+
         _ = Task.Run(() =>
         {
             try
             {
-                if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                if (Volatile.Read(ref _disposed) == 0 && RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 {
                     ShowWindowsToast(tabTitle ?? string.Empty, command ?? string.Empty, duration, exitCode);
                 }
@@ -47,6 +88,75 @@ public sealed class WindowsToastNotificationService : IToastNotificationService
                 System.Diagnostics.Debug.WriteLine($"[WindowsToastNotificationService] Failed to show toast: {ex.Message}");
             }
         });
+    }
+
+    internal Guid RegisterPendingActivation(Action? onActivated)
+    {
+        if (onActivated == null || Volatile.Read(ref _disposed) != 0)
+        {
+            return Guid.Empty;
+        }
+
+        var now = Environment.TickCount64;
+        PruneExpiredActivations(now);
+
+        var token = Guid.NewGuid();
+        _pendingActivations[token] = (onActivated, now);
+        return token;
+    }
+
+    internal bool TryTriggerActivation(Guid token)
+    {
+        if (token == Guid.Empty || Volatile.Read(ref _disposed) != 0)
+        {
+            return false;
+        }
+
+        if (!_pendingActivations.TryRemove(token, out var entry))
+        {
+            return false;
+        }
+
+        if (Environment.TickCount64 - entry.CreatedAtTick > ActivationTtlMs)
+        {
+            return false;
+        }
+
+        var dispatcher = UiServiceDefaults.DispatcherService;
+        if (dispatcher != null)
+        {
+            dispatcher.RunOnUi(() =>
+            {
+                if (Volatile.Read(ref _disposed) == 0)
+                {
+                    entry.Callback();
+                }
+            });
+        }
+        else
+        {
+            entry.Callback();
+        }
+        return true;
+    }
+
+    internal int PendingActivationCount => _pendingActivations.Count;
+
+    private void PruneExpiredActivations(long nowTick)
+    {
+        foreach (var kvp in _pendingActivations)
+        {
+            if (nowTick - kvp.Value.CreatedAtTick > ActivationTtlMs)
+            {
+                _pendingActivations.TryRemove(kvp.Key, out _);
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _pendingActivations.Clear();
     }
 
     internal void ShowWindowsToast(string tabTitle, string command, TimeSpan duration, int exitCode)
@@ -73,7 +183,7 @@ public sealed class WindowsToastNotificationService : IToastNotificationService
         using var proc = Process.Start(psi);
     }
 
-    internal static (string EncodedScript, string PowerShellPath) BuildToastInvocation(
+    internal static (string Title, string Body) BuildNotificationText(
         string tabTitle,
         string command,
         TimeSpan duration,
@@ -88,10 +198,22 @@ public sealed class WindowsToastNotificationService : IToastNotificationService
         var truncatedCmd = command.Length > 60 ? command[..57] + "..." : command;
         var durationText = duration.TotalSeconds >= 60
             ? $"{(int)duration.TotalMinutes}m {duration.Seconds}s"
-            : $"{duration.TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}s";
+            : $"{duration.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture)}s";
 
-        var titleText = $"MultiShell: {tabTitle} ({status})";
-        var bodyText = $"\"{truncatedCmd}\" ({durationText})";
+        return ($"MultiShell: {tabTitle} ({status})", $"\"{truncatedCmd}\" ({durationText})");
+    }
+
+    internal static (string EncodedScript, string PowerShellPath) BuildToastInvocation(
+        string tabTitle,
+        string command,
+        TimeSpan duration,
+        int exitCode,
+        string successLabel = "Success",
+        string failedLabel = "Failed",
+        string failedWithExitCodeFormat = "{0} (Exit code {1})")
+    {
+        var (titleText, bodyText) = BuildNotificationText(
+            tabTitle, command, duration, exitCode, successLabel, failedLabel, failedWithExitCodeFormat);
 
         // Encode title and body as UTF-8 Base64 strings to guarantee immune encapsulation
         // against arbitrary quote breakout, PowerShell injection (CWE-94 / CWE-88), or special characters.

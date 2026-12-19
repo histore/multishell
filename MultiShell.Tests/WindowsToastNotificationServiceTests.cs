@@ -76,4 +76,69 @@ public class WindowsToastNotificationServiceTests
         Assert.False(capturedPsi.UseShellExecute);
         Assert.True(capturedPsi.CreateNoWindow);
     }
+
+    [Fact]
+    public void TryTriggerActivation_InvokesCallbackOnceAndIgnoresRepeatTriggers()
+    {
+        using var service = new WindowsToastNotificationService();
+        int invocationCount = 0;
+
+        var token = service.RegisterPendingActivation(() => invocationCount++);
+        Assert.NotEqual(Guid.Empty, token);
+        Assert.Equal(1, service.PendingActivationCount);
+
+        Assert.True(service.TryTriggerActivation(token));
+        Assert.False(service.TryTriggerActivation(token));
+        Assert.Equal(1, invocationCount);
+        Assert.Equal(0, service.PendingActivationCount);
+    }
+
+    [Fact]
+    public void Dispose_ClearsPendingActivations_PreventingLateCallbackExecution()
+    {
+        var service = new WindowsToastNotificationService();
+        bool invoked = false;
+        var token = service.RegisterPendingActivation(() => invoked = true);
+
+        service.Dispose();
+
+        Assert.Equal(0, service.PendingActivationCount);
+        Assert.False(service.TryTriggerActivation(token));
+        Assert.False(invoked);
+    }
+
+    [Fact]
+    public void ShowProcessCompletionNotification_PrefersNativeNotifier_WithoutSpawningPowerShell()
+    {
+        using var service = new WindowsToastNotificationService();
+        bool powerShellCalled = false;
+        string? capturedTitle = null;
+        string? capturedBody = null;
+        int activatedCount = 0;
+
+        service.ProcessStarter = _ =>
+        {
+            powerShellCalled = true;
+            return null;
+        };
+        service.NativeNotifier = (title, body, exitCode, activate) =>
+        {
+            capturedTitle = title;
+            capturedBody = body;
+            activate?.Invoke();
+            return true;
+        };
+
+        service.ShowProcessCompletionNotification(
+            "Build Tab",
+            "dotnet test",
+            TimeSpan.FromSeconds(12.34),
+            exitCode: 0,
+            onActivated: () => activatedCount++);
+
+        Assert.False(powerShellCalled);
+        Assert.Contains("Build Tab", capturedTitle);
+        Assert.Contains("12.3s", capturedBody);
+        Assert.Equal(1, activatedCount);
+    }
 }

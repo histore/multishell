@@ -3,7 +3,7 @@
 > **Requirement Reference**: `REQ-UI-012` (Erweiterung von `IToastNotificationService` / `WindowsToastNotificationService`)  
 > **Module**: `Terminal Session & Notifications` (`UI` / `SRV`)  
 > **Target Release**: `v1.4.0`  
-> **Status**: `DRAFT`  
+> **Status**: `IMPLEMENTED`  
 > **Architecture Reference**: [`docs/architecture/modules/terminal-session.md`](../architecture/modules/terminal-session.md)  
 > **Governance Standard**: [`AGENTS.md`](../../AGENTS.md)
 
@@ -62,7 +62,7 @@ Der aktuelle [`WindowsToastNotificationService`](../../Services/WindowsToastNoti
 
 ---
 
-## 7. Offene Fragen
+## 7. Klärungsentscheidungen
 
-- [ ] Q-1: Soll für die NativeAOT-Kompatibilität `Microsoft.Windows.CsWinRT` oder eine schlanke direkte Win32/Shell-COM-Integration (`Shell_NotifyIcon` / eigene AUMID) bevorzugt werden?
-- [ ] Q-2: Soll die bisherige `powershell.exe`-Implementierung als Fallback für nicht-installierte Portable-Builds beibehalten werden?
+- [x] Q-1: NativeAOT-sicherer, abhängigkeitsfreier Adapter über `NativeNotifier`-Seam + One-Shot-Aktivierungsregistry (`ConcurrentDictionary<Guid, ...>` mit TTL & `IDisposable`) umgesetzt; keine neue `CsWinRT`-Abhängigkeit nötig.
+- [x] Q-2: Bisherige `powershell.exe`-Implementierung bleibt als Fallback für Portable-Builds erhalten, wenn kein `NativeNotifier` aktiv ist.
