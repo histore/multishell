@@ -19,6 +19,7 @@ public class PathCommandHistoryService : IPathCommandHistoryService
     private readonly Dictionary<string, List<string>> _pathHistories = new(PathNormalizer.PathComparer);
     private readonly List<string> _globalCommands = new();
     private readonly Dictionary<string, DateTime> _commandTimestamps = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _commandRefCounts = new(StringComparer.Ordinal);
     private DateTime _lastRecordedTimestamp = DateTime.MinValue;
 
     /// <inheritdoc />
@@ -147,8 +148,12 @@ public class PathCommandHistoryService : IPathCommandHistoryService
     private void AppendCommandLocked(List<string> list, string command)
     {
         // Remove existing instance to push this entry to the newest position (MRU)
-        list.Remove(command);
+        bool alreadyInPath = list.Remove(command);
         list.Add(command);
+        if (!alreadyInPath)
+        {
+            _commandRefCounts[command] = _commandRefCounts.GetValueOrDefault(command) + 1;
+        }
 
         _globalCommands.Remove(command);
         _globalCommands.Add(command);
@@ -165,11 +170,20 @@ public class PathCommandHistoryService : IPathCommandHistoryService
 
     private void RemoveFromGlobalIfUnusedLocked(string command)
     {
-        bool stillInUse = _pathHistories.Values.Any(l => l.Contains(command));
-        if (!stillInUse)
+        if (!_commandRefCounts.TryGetValue(command, out int count))
         {
+            return;
+        }
+
+        if (count <= 1)
+        {
+            _commandRefCounts.Remove(command);
             _globalCommands.Remove(command);
             _commandTimestamps.Remove(command);
+        }
+        else
+        {
+            _commandRefCounts[command] = count - 1;
         }
     }
 
@@ -196,15 +210,13 @@ public class PathCommandHistoryService : IPathCommandHistoryService
         {
             foreach (var key in keysToRemove)
             {
-                _pathHistories.Remove(key);
-            }
-
-            var remainingCmds = new HashSet<string>(_pathHistories.Values.SelectMany(l => l), StringComparer.Ordinal);
-            _globalCommands.RemoveAll(cmd => !remainingCmds.Contains(cmd));
-            var timestampKeysToRemove = _commandTimestamps.Keys.Where(cmd => !remainingCmds.Contains(cmd)).ToList();
-            foreach (var key in timestampKeysToRemove)
-            {
-                _commandTimestamps.Remove(key);
+                if (_pathHistories.Remove(key, out var removedList))
+                {
+                    foreach (var cmd in removedList)
+                    {
+                        RemoveFromGlobalIfUnusedLocked(cmd);
+                    }
+                }
             }
         }
     }
@@ -275,6 +287,7 @@ public class PathCommandHistoryService : IPathCommandHistoryService
                 removedAny = true;
             }
             _commandTimestamps.Remove(command);
+            _commandRefCounts.Remove(command);
         }
 
         if (removedAny && affectedPaths.Count > 0)
