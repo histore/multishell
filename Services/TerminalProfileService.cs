@@ -136,6 +136,11 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
 
     public async Task AddProfileAsync(TerminalProfile profile, CancellationToken cancellationToken = default)
     {
+        await TryAddProfileAsync(profile, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> TryAddProfileAsync(TerminalProfile profile, CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(profile);
         var normalized = NormalizeProfile(profile);
         bool saved;
@@ -160,13 +165,20 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
         {
             ProfilesChanged?.Invoke();
         }
+        return saved;
     }
 
     public async Task UpdateProfileAsync(TerminalProfile profile, CancellationToken cancellationToken = default)
     {
+        await TryUpdateProfileAsync(profile, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> TryUpdateProfileAsync(TerminalProfile profile, CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(profile);
         var normalized = NormalizeProfile(profile);
-        bool updated = false;
+        bool found = false;
+        bool saved = false;
         using (await _gate.EnterAsync(cancellationToken).ConfigureAwait(false))
         {
             List<TerminalProfile>? nextProfiles = null;
@@ -177,22 +189,23 @@ public class TerminalProfileService : ITerminalProfileService, IDisposable
                 {
                     nextProfiles = _profiles.ToList();
                     nextProfiles[index] = normalized;
-                    updated = true;
+                    found = true;
                 }
             }
-            if (updated && nextProfiles != null)
+            if (found && nextProfiles != null)
             {
-                updated = await SaveSnapshotAsync(nextProfiles, cancellationToken).ConfigureAwait(false);
-                if (updated)
+                saved = await SaveSnapshotAsync(nextProfiles, cancellationToken).ConfigureAwait(false);
+                if (saved)
                 {
                     ReplaceProfiles(nextProfiles);
                 }
             }
         }
-        if (updated)
+        if (saved)
         {
             ProfilesChanged?.Invoke();
         }
+        return saved;
     }
 
     public async Task<bool> DeleteProfileAsync(Guid id, CancellationToken cancellationToken = default)

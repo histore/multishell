@@ -314,4 +314,29 @@ public class TerminalProfileServiceTests : IDisposable
             }
         }
     }
+
+    [Fact]
+    public async Task TryAddAndUpdateProfileAsync_WhenPersistenceFails_ReturnFalse()
+    {
+        var blockingDir = Path.Combine(Path.GetTempPath(), $"MultiShell_ProfileTryBlockDir_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(blockingDir);
+        try
+        {
+            using var service = new TerminalProfileService(blockingDir);
+            var existing = service.GetProfiles().First();
+
+            var addSaved = await service.TryAddProfileAsync(new TerminalProfile(Guid.NewGuid(), "NewFail", "cmd.exe"));
+            var updateSaved = await service.TryUpdateProfileAsync(existing with { Name = "UpdateFail" });
+
+            Assert.False(addSaved);
+            Assert.False(updateSaved);
+        }
+        finally
+        {
+            if (Directory.Exists(blockingDir))
+            {
+                Directory.Delete(blockingDir, recursive: true);
+            }
+        }
+    }
 }

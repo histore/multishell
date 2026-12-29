@@ -624,8 +624,9 @@ public class KeybindingEditorUiTests
 
     private sealed class FailingKeybindingPersistenceService : IKeybindingPersistenceService
     {
+        public bool ShouldSucceed { get; set; }
         public Task SaveConfigAsync(KeybindingsConfig config, CancellationToken cancellationToken = default) => Task.CompletedTask;
-        public Task<bool> TrySaveConfigAsync(KeybindingsConfig config, CancellationToken cancellationToken = default) => Task.FromResult(false);
+        public Task<bool> TrySaveConfigAsync(KeybindingsConfig config, CancellationToken cancellationToken = default) => Task.FromResult(ShouldSucceed);
         public Task<KeybindingsConfig?> LoadConfigAsync(CancellationToken cancellationToken = default) => Task.FromResult<KeybindingsConfig?>(null);
     }
 
@@ -647,6 +648,7 @@ public class KeybindingEditorUiTests
             var keybindingService = new KeybindingService();
             var loc = new LocalizationService("en");
             var workspacePersistence = new ToggleableWorkspacePersistenceService();
+            var kbPersistence = new FailingKeybindingPersistenceService { ShouldSucceed = false };
 
             using var vm = new MainViewModel(
                 new StubProcessService(),
@@ -656,7 +658,7 @@ public class KeybindingEditorUiTests
                 new FontSizeService(),
                 terminalProfileService: profileService,
                 keybindingService: keybindingService,
-                keybindingPersistenceService: new FailingKeybindingPersistenceService());
+                keybindingPersistenceService: kbPersistence);
 
             vm.OpenKeybindingsModal();
             var helpRow = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.WindowHelp);
@@ -669,6 +671,16 @@ public class KeybindingEditorUiTests
             Assert.True(vm.HasKeybindingWarningBanner);
             Assert.Equal(loc["Keybindings_SaveFailed_Error"], vm.KeybindingWarningBannerText);
             Assert.Empty(keybindingService.GetOverrides());
+
+            // Subsequent successful keybinding save must clear HasPersistenceError and the save-failed banner
+            kbPersistence.ShouldSucceed = true;
+            vm.StartCaptureKeybinding(helpRow);
+            await vm.HandleCapturedKeyGestureAsync(new KeyGestureSpec("F10", Ctrl: true, Shift: true));
+
+            Assert.False(vm.HasPersistenceError);
+            Assert.False(vm.HasKeybindingWarningBanner);
+            Assert.Equal(string.Empty, vm.KeybindingWarningBannerText);
+            Assert.Single(keybindingService.GetOverrides());
         }
         finally
         {

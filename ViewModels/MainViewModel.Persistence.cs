@@ -239,11 +239,15 @@ public partial class MainViewModel
                 satelliteVm.AttachTab(tabVm);
             }
 
-            if (satelliteVm.Tabs.Count > 0)
+            if (satelliteVm.Tabs.Count == 0)
             {
-                int secSelect = Math.Clamp(secState.SelectedIndex, 0, satelliteVm.Tabs.Count - 1);
-                satelliteVm.SelectedTab = satelliteVm.Tabs[secSelect];
+                _windowCoordinator.UnregisterWindow(satelliteVm);
+                satelliteVm.Dispose();
+                continue;
             }
+
+            int secSelect = Math.Clamp(secState.SelectedIndex, 0, satelliteVm.Tabs.Count - 1);
+            satelliteVm.SelectedTab = satelliteVm.Tabs[secSelect];
 
             _windowCoordinator.TriggerWindowOpenRequested(satelliteVm);
         }

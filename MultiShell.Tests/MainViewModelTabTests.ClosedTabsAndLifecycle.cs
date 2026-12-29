@@ -444,14 +444,16 @@ public partial class MainViewModelTabTests
             new LocalizationService(),
             new FontSizeService());
 
-        var ownedProfileService = Assert.IsType<TerminalProfileService>(Assert.Single(vm.OwnedDisposables));
+        var ownedProfileService = Assert.IsType<TerminalProfileService>(Assert.Single(vm.OwnedDisposables, d => d is TerminalProfileService));
+        var ownedToastService = Assert.IsType<WindowsToastNotificationService>(Assert.Single(vm.OwnedDisposables, d => d is WindowsToastNotificationService));
 
         // Act
         vm.Dispose();
 
-        // Assert: owned internal service was disposed
+        // Assert: owned internal services were disposed
         Assert.Empty(vm.OwnedDisposables);
         await Assert.ThrowsAsync<ObjectDisposedException>(() => ownedProfileService.LoadProfilesAsync());
+        Assert.Equal(Guid.Empty, ownedToastService.RegisterPendingActivation(() => { }));
     }
 
     [Fact]
@@ -465,13 +467,15 @@ public partial class MainViewModelTabTests
             var processService = new FakePowerShellProcessService();
             using var persistenceService = new TabStatePersistenceService(Path.Combine(tempDir, "tabs.json"));
             using var profileService = new TerminalProfileService(Path.Combine(tempDir, "profiles.json"));
+            using var toastService = new WindowsToastNotificationService();
             using var primary = new MainViewModel(
                 processService,
                 persistenceService,
                 new ThemeService(),
                 new LocalizationService(),
                 new FontSizeService(),
-                terminalProfileService: profileService);
+                terminalProfileService: profileService,
+                toastNotificationService: toastService);
 
             Assert.Empty(primary.OwnedDisposables);
 
@@ -485,6 +489,7 @@ public partial class MainViewModelTabTests
             // Assert: caller-injected services remain usable (not disposed by MainViewModel)
             await persistenceService.SaveStateAsync(new WorkspaceState(new List<TabState>(), 0));
             await profileService.LoadProfilesAsync();
+            Assert.NotEqual(Guid.Empty, toastService.RegisterPendingActivation(() => { }));
         }
         finally
         {

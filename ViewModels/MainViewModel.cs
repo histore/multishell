@@ -292,7 +292,16 @@ public partial class MainViewModel : ViewModelBase, IDisposable, ICoordinatedWin
         _pathCommandHistoryService = pathCommandHistoryService ?? new PathCommandHistoryService();
         _directoryHistoryService = directoryHistoryService ?? new DirectoryHistoryService();
         _pathColorCodingService = pathColorCodingService ?? new PathColorCodingService();
-        _toastNotificationService = toastNotificationService ?? new WindowsToastNotificationService(_localizationService);
+        if (toastNotificationService == null)
+        {
+            var ownedToastService = new WindowsToastNotificationService(_localizationService);
+            _ownedDisposables.Add(ownedToastService);
+            _toastNotificationService = ownedToastService;
+        }
+        else
+        {
+            _toastNotificationService = toastNotificationService;
+        }
         _windowCoordinator = windowCoordinator ?? WindowCoordinatorService.Instance;
         _dispatcherService = dispatcherService ?? UiServiceDefaults.DispatcherService;
         _terminalModelFactory = terminalModelFactory ?? UiServiceDefaults.TerminalModelFactory;

@@ -27,9 +27,27 @@ public interface ITerminalProfileService
     Task AddProfileAsync(TerminalProfile profile, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Adds a new terminal profile and reports whether persistence succeeded.
+    /// </summary>
+    async Task<bool> TryAddProfileAsync(TerminalProfile profile, CancellationToken cancellationToken = default)
+    {
+        await AddProfileAsync(profile, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
     /// Updates an existing terminal profile and persists the changes.
     /// </summary>
     Task UpdateProfileAsync(TerminalProfile profile, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Updates an existing terminal profile and reports whether persistence succeeded.
+    /// </summary>
+    async Task<bool> TryUpdateProfileAsync(TerminalProfile profile, CancellationToken cancellationToken = default)
+    {
+        await UpdateProfileAsync(profile, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
 
     /// <summary>
     /// Deletes a terminal profile and persists the changes.

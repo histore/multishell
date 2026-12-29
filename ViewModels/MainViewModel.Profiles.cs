@@ -181,15 +181,17 @@ public partial class MainViewModel
             EditingShellType,
             IsBuiltIn: isBuiltIn);
 
-        if (IsCreatingNewProfile)
+        bool saved = IsCreatingNewProfile
+            ? await _terminalProfileService.TryAddProfileAsync(profile, cancellationToken)
+            : await _terminalProfileService.TryUpdateProfileAsync(profile, cancellationToken);
+
+        if (!saved)
         {
-            await _terminalProfileService.AddProfileAsync(profile, cancellationToken);
-        }
-        else
-        {
-            await _terminalProfileService.UpdateProfileAsync(profile, cancellationToken);
+            UpdatePersistenceErrorState(hasError: true);
+            return;
         }
 
+        UpdatePersistenceErrorState(hasError: false);
         CancelEditProfile();
     }
 

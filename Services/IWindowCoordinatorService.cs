@@ -42,6 +42,11 @@ public interface ICoordinatedWindow
     void DetachTab(ICoordinatedTab tab);
 
     /// <summary>
+    /// Detaches a tab for an in-flight cross-window transfer without triggering auto-close before the target attach completes.
+    /// </summary>
+    void DetachTabForTransfer(ICoordinatedTab tab) => DetachTab(tab);
+
+    /// <summary>
     /// Attaches an existing tab to this window at an optional index.
     /// </summary>
     void AttachTab(ICoordinatedTab tab, int? insertIndex = null);

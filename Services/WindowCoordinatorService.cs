@@ -109,7 +109,7 @@ public class WindowCoordinatorService : IWindowCoordinatorService
     public Task<ICoordinatedWindow> UndockTabAsync(ICoordinatedWindow sourceWindow, ICoordinatedTab tab, double? screenX = null, double? screenY = null)
     {
         // 1. Detach tab from source window without disposing its running session (Zero PTY Restart)
-        sourceWindow.DetachTab(tab);
+        sourceWindow.DetachTabForTransfer(tab);
 
         ICoordinatedWindow? newVm = null;
         try
@@ -155,8 +155,8 @@ public class WindowCoordinatorService : IWindowCoordinatorService
         var primary = PrimaryWindow;
         if (primary == null || primary == sourceWindow) return Task.CompletedTask;
 
-        // 1. Detach tab from secondary source window
-        sourceWindow.DetachTab(tab);
+        // 1. Detach tab from secondary source window without closing it until AttachTab succeeds
+        sourceWindow.DetachTabForTransfer(tab);
 
         try
         {
@@ -248,8 +248,8 @@ public class WindowCoordinatorService : IWindowCoordinatorService
             return;
         }
 
-        // 1. Detach from source window without disposing running session (Zero PTY Restart)
-        sourceWindow.DetachTab(tab);
+        // 1. Detach from source window without disposing running session or closing before AttachTab succeeds
+        sourceWindow.DetachTabForTransfer(tab);
 
         try
         {

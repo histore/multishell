@@ -17,7 +17,9 @@ public partial class MainViewModel
     /// <summary>
     /// Detaches a tab from this window's collection without disposing its process/session (Zero PTY Restart).
     /// </summary>
-    public void DetachTab(TerminalTabViewModel tab)
+    public void DetachTab(TerminalTabViewModel tab) => DetachTab(tab, closeIfEmpty: true);
+
+    private void DetachTab(TerminalTabViewModel tab, bool closeIfEmpty)
     {
         if (tab == null) return;
 
@@ -39,7 +41,7 @@ public partial class MainViewModel
 
         TriggerSaveState();
 
-        if (!IsPrimary && Tabs.Count == 0)
+        if (closeIfEmpty && !IsPrimary && Tabs.Count == 0)
         {
             ObserveBackgroundTask(_windowCoordinator.CloseWindowAsync(this), "CloseWindowAsync");
         }
@@ -72,7 +74,15 @@ public partial class MainViewModel
     {
         if (tab is TerminalTabViewModel tabVm)
         {
-            DetachTab(tabVm);
+            DetachTab(tabVm, closeIfEmpty: true);
+        }
+    }
+
+    void ICoordinatedWindow.DetachTabForTransfer(ICoordinatedTab tab)
+    {
+        if (tab is TerminalTabViewModel tabVm)
+        {
+            DetachTab(tabVm, closeIfEmpty: false);
         }
     }
 

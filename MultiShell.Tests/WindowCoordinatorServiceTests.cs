@@ -556,11 +556,60 @@ public class WindowCoordinatorServiceTests
         primary.DetachTab(tab);
         secondary.AttachTab(tab);
 
+        int closeRequestedCount = 0;
+        coordinator.WindowCloseRequested += (_, _) => closeRequestedCount++;
+
         var failingTarget = new ThrowingAttachWindow();
         Assert.Throws<InvalidOperationException>(() => coordinator.TransferTab(secondary, failingTarget, tab));
 
+        Assert.Equal(0, closeRequestedCount);
         Assert.Single(secondary.Tabs);
         Assert.Same(tab, secondary.Tabs[0]);
+    }
+
+    [Fact]
+    public async Task InitializeWorkspaceAsync_SecondaryWindowWithOnlyNullTabs_DoesNotOpenGhostWindow()
+    {
+        var coordinator = new WindowCoordinatorService();
+        var state = new WorkspaceState(
+            new List<TabState> { new("Primary", Environment.CurrentDirectory) },
+            0,
+            Version: 2,
+            SecondaryWindows: new List<WindowWorkspaceState>
+            {
+                new(2, new List<TabState> { null! }, 0)
+            });
+
+        int openCount = 0;
+        coordinator.WindowOpenRequested += (_, _) => openCount++;
+
+        using var primary = new MainViewModel(
+            new MockShellProcessService(),
+            new MockPreloadedPersistenceService(state),
+            new MockThemeService(),
+            new LocalizationService("en"),
+            new FontSizeService(),
+            windowCoordinator: coordinator);
+        coordinator.RegisterWindow(primary, isPrimary: true);
+
+        await primary.InitializeWorkspaceAsync();
+
+        Assert.Equal(0, openCount);
+        Assert.Single(coordinator.Windows);
+    }
+
+    [Fact]
+    public void MainViewModel_OwnsAndDisposesDefaultToastNotificationService()
+    {
+        var coordinator = new WindowCoordinatorService();
+        var vm = CreateTestViewModel(coordinator);
+
+        Assert.Contains(vm.OwnedDisposables, d => d is WindowsToastNotificationService);
+
+        var toastService = (WindowsToastNotificationService)System.Linq.Enumerable.First(vm.OwnedDisposables, d => d is WindowsToastNotificationService);
+        vm.Dispose();
+
+        Assert.Equal(Guid.Empty, toastService.RegisterPendingActivation(() => { }));
     }
 
     [Fact]

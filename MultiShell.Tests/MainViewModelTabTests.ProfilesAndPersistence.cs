@@ -657,5 +657,38 @@ public partial class MainViewModelTabTests
             if (File.Exists(tempPath)) File.Delete(tempPath);
         }
     }
+
+    [Fact]
+    public async Task SaveProfileAsync_WhenPersistenceFails_KeepsEditorOpenAndSetsHasPersistenceError()
+    {
+        var blockingDir = Path.Combine(Path.GetTempPath(), $"multishell_vm_profile_fail_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(blockingDir);
+        try
+        {
+            using var profileService = new TerminalProfileService(blockingDir);
+            using var mainVm = new MainViewModel(
+                new FakePowerShellProcessService(),
+                new FakeTabStatePersistenceService(),
+                new ThemeService(),
+                new LocalizationService("en"),
+                new FontSizeService(),
+                terminalProfileService: profileService);
+
+            mainVm.OpenProfilesModal();
+            mainVm.StartNewProfile();
+            mainVm.EditingProfileName = "Unsaved Shell";
+            mainVm.EditingExecutablePath = "cmd.exe";
+
+            await mainVm.SaveProfileAsync();
+
+            Assert.True(mainVm.HasPersistenceError);
+            Assert.True(mainVm.IsEditingProfile);
+            Assert.Equal("Unsaved Shell", mainVm.EditingProfileName);
+        }
+        finally
+        {
+            if (Directory.Exists(blockingDir)) Directory.Delete(blockingDir, recursive: true);
+        }
+    }
 }
 

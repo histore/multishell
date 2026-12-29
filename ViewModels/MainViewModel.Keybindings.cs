@@ -683,6 +683,16 @@ public partial class MainViewModel
             {
                 throw new System.IO.IOException("Failed to persist keybindings configuration.");
             }
+
+            UpdatePersistenceErrorState(hasError: false);
+            _dispatcherService.RunOnUi(() =>
+            {
+                if (!_isDisposed && string.Equals(KeybindingWarningBannerText, _localizationService["Keybindings_SaveFailed_Error"], StringComparison.Ordinal))
+                {
+                    HasKeybindingWarningBanner = false;
+                    KeybindingWarningBannerText = string.Empty;
+                }
+            });
         }
         catch
         {
