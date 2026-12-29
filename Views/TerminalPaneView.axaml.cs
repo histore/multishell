@@ -296,7 +296,10 @@ public partial class TerminalPaneView : UserControl
             {
                 for (var i = 0; i < palette.Count && i < fallbackArray.Length; i++)
                 {
-                    fallbackArray[i] = new SolidColorBrush(palette[i].Color);
+                    if (fallbackArray[i] is not ISolidColorBrush existing || existing.Color != palette[i].Color)
+                    {
+                        fallbackArray[i] = new SolidColorBrush(palette[i].Color);
+                    }
                 }
             }
 

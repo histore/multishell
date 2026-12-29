@@ -222,4 +222,20 @@ public class TerminalUiFeedCoordinatorTests
         Assert.Null(ex);
         Assert.Equal(["hello-sync-post"], model.FedChunks);
     }
+
+    [Fact]
+    public void ProcessAndFeed_MultipleOscResponses_DispatchesAllOutsideLocksWithoutRecursion()
+    {
+        using var coordinator = new TerminalUiFeedCoordinator();
+        var dispatcher = new ImmediatePostDispatcherService();
+        var model = new FakeTerminalModel();
+        var session = new StubSession();
+
+        coordinator.ProcessAndFeed("\x1b]10;?\x07\x1b]11;?\x07Hello"u8, isDarkTheme: true, session, model, dispatcher);
+
+        Assert.Equal(2, session.SentResponses.Count);
+        Assert.Contains("rgb:c0c0/caca/f5f5", session.SentResponses[0]);
+        Assert.Contains("rgb:0e0e/0f0f/1515", session.SentResponses[1]);
+        Assert.Equal(["Hello"], model.FedChunks);
+    }
 }

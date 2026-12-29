@@ -40,65 +40,77 @@ public sealed class TerminalUiFeedCoordinator : IDisposable
     {
         if (_isDisposed || data.IsEmpty) return;
 
-        string? textToFeed = _ansiStreamProcessor.ProcessChunk(
-            data,
-            onOscColorResponse: response => TrySendOscColorResponse(session, response),
-            isDarkTheme: isDarkTheme);
+        System.Collections.Generic.List<string>? pendingOscResponses = null;
+        bool shouldSchedule = false;
 
-        if (string.IsNullOrEmpty(textToFeed) || _isDisposed) return;
-
-        if (dispatcherService.CheckAccess())
+        // Lock order is strictly _feedSyncLock -> _pendingUiFeedLock to serialize decoding and preserve chunk ordering.
+        // External callbacks (OSC responses, Dispatcher.Post) run outside all locks to prevent deadlocks or recursion.
+        lock (_feedSyncLock)
         {
-            // Lock order is strictly _feedSyncLock -> _pendingUiFeedLock to preserve chunk ordering and avoid deadlocks.
-            lock (_feedSyncLock)
+            if (_isDisposed) return;
+
+            string? textToFeed = _ansiStreamProcessor.ProcessChunk(
+                data,
+                onOscColorResponse: response => (pendingOscResponses ??= new System.Collections.Generic.List<string>()).Add(response),
+                isDarkTheme: isDarkTheme);
+
+            if (!string.IsNullOrEmpty(textToFeed) && !_isDisposed)
             {
-                if (_isDisposed) return;
-
-                string batchText;
-                lock (_pendingUiFeedLock)
+                if (dispatcherService.CheckAccess())
                 {
-                    if (_isDisposed) return;
+                    string batchText;
+                    lock (_pendingUiFeedLock)
+                    {
+                        if (_isDisposed) return;
 
-                    if (_pendingUiFeedBuffer.Length > 0)
-                    {
-                        _pendingUiFeedBuffer.Append(textToFeed);
-                        batchText = _pendingUiFeedBuffer.ToString();
-                        _pendingUiFeedBuffer.Clear();
-                        TrimPendingBufferCapacityLocked();
-                        _isUiFeedScheduled = false;
+                        if (_pendingUiFeedBuffer.Length > 0)
+                        {
+                            _pendingUiFeedBuffer.Append(textToFeed);
+                            batchText = _pendingUiFeedBuffer.ToString();
+                            _pendingUiFeedBuffer.Clear();
+                            TrimPendingBufferCapacityLocked();
+                            _isUiFeedScheduled = false;
+                        }
+                        else
+                        {
+                            batchText = textToFeed;
+                        }
                     }
-                    else
+
+                    if (!_isDisposed)
                     {
-                        batchText = textToFeed;
+                        terminalModel.Feed(batchText);
                     }
                 }
-
-                if (!_isDisposed)
+                else
                 {
-                    terminalModel.Feed(batchText);
+                    // Coalesce rapid PTY chunks onto the UI thread so background tabs process output reliably without starving (REQ-TERM-011)
+                    lock (_pendingUiFeedLock)
+                    {
+                        if (_isDisposed) return;
+                        _pendingUiFeedBuffer.Append(textToFeed);
+                        if (!_isUiFeedScheduled)
+                        {
+                            _isUiFeedScheduled = true;
+                            shouldSchedule = true;
+                        }
+                    }
                 }
             }
         }
-        else
-        {
-            // Coalesce rapid PTY chunks onto the UI thread so background tabs process output reliably without starving (REQ-TERM-011)
-            bool shouldSchedule = false;
-            lock (_pendingUiFeedLock)
-            {
-                if (_isDisposed) return;
-                _pendingUiFeedBuffer.Append(textToFeed);
-                if (!_isUiFeedScheduled)
-                {
-                    _isUiFeedScheduled = true;
-                    shouldSchedule = true;
-                }
-            }
 
-            // Dispatch outside _pendingUiFeedLock so synchronous Post fallbacks (shutdown / headless) cannot recurse on Lock
-            if (shouldSchedule && !_isDisposed)
+        if (pendingOscResponses != null)
+        {
+            foreach (var response in pendingOscResponses)
             {
-                dispatcherService.Post(() => Flush(terminalModel));
+                TrySendOscColorResponse(session, response);
             }
+        }
+
+        // Dispatch outside locks so synchronous Post fallbacks (shutdown / headless) cannot recurse on Lock
+        if (shouldSchedule && !_isDisposed)
+        {
+            dispatcherService.Post(() => Flush(terminalModel));
         }
     }
 

@@ -398,8 +398,17 @@ public partial class MainViewModel
 
         CancelPendingDebouncedSave();
 
-        // Prune non-existent paths for command history on application exit per REQ-HIST-003
-        _pathCommandHistoryService.PruneNonExistentPaths();
+        try
+        {
+            // Prune non-existent paths for command history on application exit per REQ-HIST-003
+            // inside a bounded wait so a stalled mapped drive cannot hang shutdown indefinitely.
+            Task.Run(() => _pathCommandHistoryService.PruneNonExistentPaths())
+                .Wait(TimeSpan.FromSeconds(1));
+        }
+        catch (Exception ex) when (ex is AggregateException or OperationCanceledException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MainViewModel.Persistence] Exit history pruning failed: {ex.Message}");
+        }
 
         var workspaceState = BuildWorkspaceState();
 

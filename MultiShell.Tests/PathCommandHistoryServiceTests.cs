@@ -400,4 +400,23 @@ public class PathCommandHistoryServiceTests : IDisposable
         Assert.Equal(["cargo build"], service.GetHistory("/home/user/Build"));
         Assert.Equal(["make all"], service.GetHistory("/home/user/build"));
     }
+
+    [Fact]
+    public void PruneNonExistentPaths_DoesNotDiscardCommandRecordedAfterSnapshot()
+    {
+        var service = new PathCommandHistoryService();
+        var dir = Path.Combine(_testTempDir, "raced-dir");
+        service.RecordCommand(dir, "old-cmd");
+
+        service.PruneNonExistentPaths(path =>
+        {
+            // Simulate a concurrent RecordCommand arriving while filesystem check runs outside the lock
+            service.RecordCommand(path, "new-cmd");
+            return false;
+        });
+
+        var history = service.GetHistory(dir);
+        Assert.Contains("new-cmd", history);
+        Assert.Equal(2, history.Count);
+    }
 }

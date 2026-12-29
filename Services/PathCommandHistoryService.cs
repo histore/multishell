@@ -20,6 +20,8 @@ public class PathCommandHistoryService : IPathCommandHistoryService
     private readonly List<string> _globalCommands = new();
     private readonly Dictionary<string, DateTime> _commandTimestamps = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _commandRefCounts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, long> _pathVersions = new(PathNormalizer.PathComparer);
+    private long _nextPathVersion;
     private DateTime _lastRecordedTimestamp = DateTime.MinValue;
 
     /// <inheritdoc />
@@ -139,6 +141,7 @@ public class PathCommandHistoryService : IPathCommandHistoryService
             }
 
             AppendCommandLocked(list, sanitizedCommand);
+            _pathVersions[normalizedPath] = ++_nextPathVersion;
         }
 
         // Notify subscribers outside lock to avoid deadlocks
@@ -188,17 +191,23 @@ public class PathCommandHistoryService : IPathCommandHistoryService
     }
 
     /// <inheritdoc />
-    public void PruneNonExistentPaths()
+    public void PruneNonExistentPaths() => PruneNonExistentPaths(DirectoryHistoryService.DirectoryExistsOrNonWindows);
+
+    internal void PruneNonExistentPaths(Func<string, bool> directoryExists)
     {
-        List<string> candidateKeys;
+        List<(string Key, long Version)> candidateKeys;
         lock (_lock)
         {
-            candidateKeys = _pathHistories.Keys.ToList();
+            candidateKeys = new List<(string Key, long Version)>(_pathHistories.Count);
+            foreach (var key in _pathHistories.Keys)
+            {
+                candidateKeys.Add((key, _pathVersions.GetValueOrDefault(key)));
+            }
         }
 
         // Perform filesystem Directory.Exists checks outside the lock to prevent stalling on slow/disconnected drives
         var keysToRemove = candidateKeys
-            .Where(p => string.IsNullOrWhiteSpace(p) || !DirectoryHistoryService.DirectoryExistsOrNonWindows(p))
+            .Where(entry => string.IsNullOrWhiteSpace(entry.Key) || !directoryExists(entry.Key))
             .ToList();
 
         if (keysToRemove.Count == 0)
@@ -208,10 +217,17 @@ public class PathCommandHistoryService : IPathCommandHistoryService
 
         lock (_lock)
         {
-            foreach (var key in keysToRemove)
+            foreach (var (key, snapshotVersion) in keysToRemove)
             {
+                // Skip keys updated concurrently after the snapshot so newly recorded commands are never lost
+                if (_pathVersions.GetValueOrDefault(key) != snapshotVersion)
+                {
+                    continue;
+                }
+
                 if (_pathHistories.Remove(key, out var removedList))
                 {
+                    _pathVersions.Remove(key);
                     foreach (var cmd in removedList)
                     {
                         RemoveFromGlobalIfUnusedLocked(cmd);
@@ -332,6 +348,7 @@ public class PathCommandHistoryService : IPathCommandHistoryService
                 ImportCommandsForPath(path, commands);
                 if (!string.IsNullOrEmpty(normalizedPath) && commands != null)
                 {
+                    _pathVersions[normalizedPath] = ++_nextPathVersion;
                     importedPaths.Add(normalizedPath);
                 }
             }

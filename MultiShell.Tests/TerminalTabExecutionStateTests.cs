@@ -464,11 +464,11 @@ public class TerminalTabExecutionStateTests
 
         tab.ExecuteHistoryCommand("echo hello");
         Assert.False(tab.HasActiveProcess);
-        Assert.Equal(ProcessExecutionState.Idle, tab.ExecutionState);
+        Assert.Equal(ProcessExecutionState.Running, tab.ExecutionState);
 
         tab.TrackInputBuffer(Encoding.UTF8.GetBytes("ls\r"));
         Assert.False(tab.HasActiveProcess);
-        Assert.Equal(ProcessExecutionState.Idle, tab.ExecutionState);
+        Assert.Equal(ProcessExecutionState.Running, tab.ExecutionState);
     }
 
     [Fact]

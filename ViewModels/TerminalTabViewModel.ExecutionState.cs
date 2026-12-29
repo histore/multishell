@@ -79,16 +79,21 @@ public partial class TerminalTabViewModel
 
     /// <summary>
     /// Gets whether this tab or any of its split panes currently has an actively running process (REQ-UI-011).
+    /// Only shells emitting OSC 133;D completion signals (PowerShell) are reported to avoid false-positive
+    /// close confirmations after completed commands in CMD/WSL/NuShell.
     /// </summary>
     public bool HasActiveProcess
     {
         get
         {
-            if (IsProcessRunning) return true;
-            if (_panes == null) return false;
+            if (_panes == null || _panes.Count == 0)
+            {
+                return IsProcessRunning && ShellType == ShellType.PowerShell;
+            }
             for (int i = 0; i < _panes.Count; i++)
             {
-                if (_panes[i].PaneExecutionState == ProcessExecutionState.Running)
+                if (_panes[i].ShellType == ShellType.PowerShell &&
+                    _panes[i].PaneExecutionState == ProcessExecutionState.Running)
                 {
                     return true;
                 }
