@@ -422,10 +422,21 @@ public partial class TerminalTabViewModel
     /// </summary>
     public void ResetProcessStatus()
     {
-        _commandStartTimestamp = 0;
+        Interlocked.Exchange(ref _commandStartTimestamp, 0);
         _activityCooldownTimer?.Stop();
+        if (ActivePane != null)
+        {
+            Interlocked.Exchange(ref ActivePane.PaneCommandStartTimestamp, 0);
+            ActivePane.PaneExecutionState = ProcessExecutionState.Idle;
+            ActivePane.PaneLastExitCode = null;
+            ActivePane.PaneLastExecutionDuration = TimeSpan.Zero;
+            ActivePane.PaneIsOutputActive = false;
+            ActivePane.PaneLastExecutedCommand = null;
+        }
         ExecutionState = ProcessExecutionState.Idle;
         LastExitCode = null;
+        LastExecutionDuration = TimeSpan.Zero;
+        LastExecutedCommand = null;
         OutputActivityOpacity = 1.0;
         IsOutputActive = false;
     }

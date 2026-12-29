@@ -452,4 +452,40 @@ public class TerminalTabExecutionStateTests
         tab.UpdateTheme(false);
         Assert.Same(TerminalTabViewModel.RunningWaitingLightBrush, tab.ExecutionStatusForeground);
     }
+
+    [Theory]
+    [InlineData(ShellType.CMD)]
+    [InlineData(ShellType.WSL)]
+    [InlineData(ShellType.NuShell)]
+    public void ExecuteHistoryCommand_AndTrackInputBuffer_InNonPowerShellShell_DoNotStickHasActiveProcess(ShellType shellType)
+    {
+        var session = new MockPowerShellSession("Tab1") { ShellType = shellType };
+        using var tab = new TerminalTabViewModel(session);
+
+        tab.ExecuteHistoryCommand("echo hello");
+        Assert.False(tab.HasActiveProcess);
+        Assert.Equal(ProcessExecutionState.Idle, tab.ExecutionState);
+
+        tab.TrackInputBuffer(Encoding.UTF8.GetBytes("ls\r"));
+        Assert.False(tab.HasActiveProcess);
+        Assert.Equal(ProcessExecutionState.Idle, tab.ExecutionState);
+    }
+
+    [Fact]
+    public void ResetProcessStatus_ResetsActivePaneExecutionStateAndHasActiveProcess()
+    {
+        var session = new MockPowerShellSession("Tab1");
+        using var tab = new TerminalTabViewModel(session);
+
+        tab.MarkCommandStarted("dotnet watch");
+        Assert.True(tab.HasActiveProcess);
+
+        tab.ResetProcessStatus();
+
+        Assert.False(tab.HasActiveProcess);
+        Assert.Equal(ProcessExecutionState.Idle, tab.ExecutionState);
+        Assert.Equal(ProcessExecutionState.Idle, tab.ActivePane.PaneExecutionState);
+        Assert.Null(tab.ActivePane.PaneLastExitCode);
+        Assert.False(tab.ActivePane.PaneIsOutputActive);
+    }
 }

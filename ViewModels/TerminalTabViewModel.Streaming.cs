@@ -177,7 +177,11 @@ public partial class TerminalTabViewModel
             : WorkingDirectory;
         var effectiveShellType = pane?.ShellType ?? ShellType;
 
-        MarkCommandStarted(executedCommand, pane);
+        // Only PowerShell emits OSC 133;D completion hooks; avoid leaving non-integrated shells stuck in Running (REQ-UI-011).
+        if (effectiveShellType == ShellType.PowerShell)
+        {
+            MarkCommandStarted(executedCommand, pane);
+        }
         if (pane != null)
         {
             pane.PendingCommandDirectory = effectiveDir;

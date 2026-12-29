@@ -27,7 +27,6 @@ public partial class TerminalPaneViewModel : ViewModelBase, IDisposable
     private readonly IDispatcherService _dispatcherService;
     private readonly EventHandler? _terminalModelSearchStateChangedHandler;
     private Timer? _silenceTimer;
-    private DateTime? _commandStartTime;
     private long _lastSilenceTimerResetTick;
     private int _pulseUiPending;
     private volatile bool _isDisposed;
@@ -96,12 +95,6 @@ public partial class TerminalPaneViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     private bool _isExecuting;
-
-    [ObservableProperty]
-    private string? _executionStatusBadge;
-
-    [ObservableProperty]
-    private string? _floatingHudBadge;
 
     [ObservableProperty]
     private bool _isSearchOpen;

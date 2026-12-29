@@ -306,22 +306,26 @@ public partial class TerminalTabViewModel : ViewModelBase, IDisposable, ICoordin
     /// </summary>
     public void StartSession()
     {
-        if (IsRunning) return;
+        if (_isDisposed || IsRunning) return;
+        if (_initialPane == null && ActivePane == null) return;
+
+        var session = ActiveSession;
+        var model = ActiveTerminalModel;
 
         try
         {
-            _session.Start();
+            session.Start();
             OnPropertyChanged(nameof(IsRunning));
 
             // Only apply resize if the control has already been measured
-            if (TerminalModel.Cols > 1 && TerminalModel.Rows > 1)
+            if (model.Cols > 1 && model.Rows > 1)
             {
-                _session.Resize(TerminalModel.Cols, TerminalModel.Rows);
+                session.Resize(model.Cols, model.Rows);
             }
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.IO.IOException or ObjectDisposedException or NotSupportedException)
         {
-            TerminalModel.Feed($"{Loc["Terminal_Start_Failed"]}\r\n{ex.Message}\r\n");
+            model.Feed($"{Loc["Terminal_Start_Failed"]}\r\n{ex.Message}\r\n");
             OnPropertyChanged(nameof(IsRunning));
         }
     }

@@ -215,4 +215,23 @@ public class SplitPaneTabIntegrationTests
         Assert.True(initialPane.IsDisposed);
         Assert.True(splitPane.IsDisposed);
     }
+
+    [Fact]
+    public void SplitTab_StartSessionAfterInitialPaneClosed_TargetsSurvivingPaneSession()
+    {
+        var initialSession = new DummySession("Initial", @"C:\initial", ShellType.PowerShell);
+        var splitSession = new DummySession("Split", @"C:\split", ShellType.PowerShell) { IsRunning = false };
+        using var tab = new TerminalTabViewModel(initialSession);
+        var initialPane = tab.ActivePane;
+        var splitPane = tab.SplitPane(initialPane, PaneSplitDirection.Vertical, splitSession);
+
+        tab.ClosePane(initialPane);
+        splitSession.IsRunning = false;
+
+        tab.StartSession();
+
+        Assert.False(initialSession.IsRunning);
+        Assert.True(splitSession.IsRunning);
+        Assert.Same(splitPane, tab.ActivePane);
+    }
 }

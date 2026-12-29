@@ -35,8 +35,6 @@ public partial class TerminalPaneViewModel
                 if (!IsExecuting)
                 {
                     IsExecuting = true;
-                    _commandStartTime ??= DateTime.UtcNow;
-                    UpdateExecutionStatusBadge("● ", "Process_Activity_Active");
                 }
             });
         }
@@ -70,7 +68,6 @@ public partial class TerminalPaneViewModel
         {
             if (_isDisposed || !IsExecuting) return;
             PaneIsOutputActive = false;
-            UpdateExecutionStatusBadge("○ ", "Process_Activity_Waiting");
         });
     }
 
@@ -100,24 +97,16 @@ public partial class TerminalPaneViewModel
     private void OnSessionCommandExecuted(string cmd)
     {
         if (_isDisposed) return;
-        _commandStartTime = DateTime.UtcNow;
         _dispatcherService.RunOnUi(() =>
         {
             if (_isDisposed) return;
             IsExecuting = true;
-            UpdateExecutionStatusBadge("● ", "Process_Activity_Active");
         });
 
         if (!ReferenceEquals(Tab.TerminalModel, TerminalModel))
         {
             Tab.HandlePaneCommandExecuted(this, cmd);
         }
-    }
-
-    private void UpdateExecutionStatusBadge(string symbol, string locKey)
-    {
-        ExecutionStatusBadge = symbol + Tab.Loc[locKey];
-        FloatingHudBadge = ExecutionStatusBadge;
     }
 
     private void OnSessionCommandCompleted(int exitCode)
@@ -130,14 +119,11 @@ public partial class TerminalPaneViewModel
             _silenceTimer = null;
             Interlocked.Exchange(ref _lastSilenceTimerResetTick, 0);
         }
-        _commandStartTime = null;
 
         _dispatcherService.RunOnUi(() =>
         {
             if (_isDisposed) return;
             IsExecuting = false;
-            ExecutionStatusBadge = null;
-            FloatingHudBadge = null;
         });
 
         if (!ReferenceEquals(Tab.TerminalModel, TerminalModel))

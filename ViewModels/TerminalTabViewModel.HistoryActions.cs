@@ -20,7 +20,11 @@ public partial class TerminalTabViewModel
         var pane = ActivePane;
         var activeDir = !string.IsNullOrWhiteSpace(pane?.WorkingDirectory) ? pane.WorkingDirectory : WorkingDirectory;
         var activeShell = pane?.ShellType ?? ShellType;
-        MarkCommandStarted(clean, pane);
+        // Only PowerShell emits OSC 133;D completion hooks; avoid leaving non-integrated shells stuck in Running (REQ-UI-011).
+        if (activeShell == ShellType.PowerShell)
+        {
+            MarkCommandStarted(clean, pane);
+        }
         if (pane != null)
         {
             pane.PendingCommandDirectory = activeDir;
