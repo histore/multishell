@@ -249,4 +249,18 @@ public class SingleInstanceServiceTests
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
         }
     }
+
+    [Fact]
+    public void IpcEncoding_DoesNotEmitUtf8BomPreamble()
+    {
+        Assert.Empty(SingleInstanceService.IpcEncoding.GetPreamble());
+        using var ms = new MemoryStream();
+        using (var writer = new StreamWriter(ms, SingleInstanceService.IpcEncoding, leaveOpen: true))
+        {
+            writer.Write(@"C:\temp");
+            writer.Flush();
+        }
+        var bytes = ms.ToArray();
+        Assert.Equal((byte)'C', bytes[0]);
+    }
 }

@@ -145,4 +145,30 @@ public class AnsiStreamProcessorTests
         Assert.Single(responses);
         Assert.Contains("rgb:0e0e/0f0f/1515", responses[0]);
     }
+
+    [Theory]
+    [InlineData("P")]
+    [InlineData("_")]
+    [InlineData("^")]
+    [InlineData("X")]
+    public void FindIncompleteEscapeSequenceIndex_UnclosedMultiCharSequenceBeforeCompleteCsi_ReturnsStartIndex(string introducer)
+    {
+        string text = $"Prefix\x1b{introducer}payload\x1b[31m";
+
+        int index = AnsiStreamProcessor.FindIncompleteEscapeSequenceIndex(text);
+
+        Assert.Equal(6, index);
+    }
+
+    [Fact]
+    public void ProcessChunk_UnclosedDcsFollowedByCsi_BuffersUntilStTerminator()
+    {
+        var processor = new AnsiStreamProcessor();
+
+        var first = processor.ProcessChunk(Encoding.UTF8.GetBytes("Before\x1bPfoo\x1b[31m"));
+        var second = processor.ProcessChunk(Encoding.UTF8.GetBytes("bar\x1b\\After"));
+
+        Assert.Equal("Before", first);
+        Assert.Equal("\x1bPfoo\x1b[31mbar\x1b\\After", second);
+    }
 }

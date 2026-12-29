@@ -15,6 +15,7 @@ public class SingleInstanceService : ISingleInstanceService
 {
     public const string DefaultMutexName = @"Local\MultiShell_SingleInstance_Mutex";
     public const string DefaultPipeNamePrefix = "MultiShell_IPC_Pipe";
+    internal static readonly UTF8Encoding IpcEncoding = new(encoderShouldEmitUTF8Identifier: false);
 
     public static string DefaultPipeName => $"{DefaultPipeNamePrefix}_{Environment.UserName.Replace('\\', '_')}";
 
@@ -174,7 +175,7 @@ public class SingleInstanceService : ISingleInstanceService
         using var readCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
         readCts.CancelAfter(TimeSpan.FromSeconds(5));
 
-        using var reader = new StreamReader(server, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
+        using var reader = new StreamReader(server, IpcEncoding, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
         var builder = new StringBuilder();
         var buffer = new char[1024];
 
@@ -256,7 +257,7 @@ public class SingleInstanceService : ISingleInstanceService
                 PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             await client.ConnectAsync(timeoutMs, cancellationToken).ConfigureAwait(false);
 
-            using var writer = new StreamWriter(client, Encoding.UTF8);
+            using var writer = new StreamWriter(client, IpcEncoding);
             await writer.WriteAsync((message ?? string.Empty).AsMemory(), cancellationToken).ConfigureAwait(false);
             await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
             return true;

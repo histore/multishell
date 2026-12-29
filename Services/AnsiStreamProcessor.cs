@@ -184,23 +184,8 @@ public sealed partial class AnsiStreamProcessor
         if (lastEsc == text.Length - 1)
         {
             // Check if this trailing ESC is the beginning of ST (\x1b\) for a preceding unclosed multi-character sequence
-            int lastOsc = text.LastIndexOf("\x1b]", lastEsc, StringComparison.Ordinal);
-            int lastDcs = text.LastIndexOf("\x1bP", lastEsc, StringComparison.Ordinal);
-            int lastApc = text.LastIndexOf("\x1b_", lastEsc, StringComparison.Ordinal);
-            int lastPm = text.LastIndexOf("\x1b^", lastEsc, StringComparison.Ordinal);
-            int lastSos = text.LastIndexOf("\x1bX", lastEsc, StringComparison.Ordinal);
-
-            int prevMultiCharEsc = Math.Max(lastOsc, Math.Max(lastDcs, Math.Max(lastApc, Math.Max(lastPm, lastSos))));
-            int prevMultiStart = Math.Max(prevMultiCharEsc, lastC1Osc);
-            if (prevMultiStart >= 0)
-            {
-                int searchFrom = prevMultiStart == lastC1Osc ? prevMultiStart + 1 : prevMultiStart + 2;
-                if (!HasStringTerminator(text, searchFrom, lastEsc))
-                {
-                    return prevMultiStart;
-                }
-            }
-            return lastEsc;
+            int unclosedStart = FindLastUnclosedMultiCharSequence(text, lastEsc, lastEsc);
+            return unclosedStart >= 0 ? unclosedStart : lastEsc;
         }
 
         char nextChar = text[lastEsc + 1];
@@ -214,19 +199,8 @@ public sealed partial class AnsiStreamProcessor
                 char ch = text[i];
                 if (ch >= 0x40 && ch <= 0x7E)
                 {
-                    // CSI is complete; verify no earlier unclosed OSC/C1 sequence precedes it.
-                    int earlierOsc7 = text.LastIndexOf("\x1b]", lastEsc, StringComparison.Ordinal);
-                    int earlierOscC1 = text.LastIndexOf('\u009d', lastEsc);
-                    int earlierOsc = Math.Max(earlierOsc7, earlierOscC1);
-                    if (earlierOsc >= 0)
-                    {
-                        int searchFrom = earlierOsc == earlierOscC1 ? earlierOsc + 1 : earlierOsc + 2;
-                        if (!HasStringTerminator(text, searchFrom))
-                        {
-                            return earlierOsc;
-                        }
-                    }
-                    return -1;
+                    // CSI is complete; verify no earlier unclosed OSC/DCS/APC/PM/SOS/C1 sequence precedes it.
+                    return FindLastUnclosedMultiCharSequence(text, lastEsc, text.Length);
                 }
             }
             // No final byte found -> CSI is incomplete
@@ -258,6 +232,28 @@ public sealed partial class AnsiStreamProcessor
 
         // 5. Standalone 2-character escape sequences (e.g. \x1bM, \x1bD, \x1bE, \x1b7, \x1b8, \x1bc, \x1b=, \x1b>)
         // Since lastEsc < text.Length - 1, the 2nd character is already present.
+        return -1;
+    }
+
+    private static int FindLastUnclosedMultiCharSequence(string text, int searchLimit, int terminatorEndExclusive)
+    {
+        int lastOsc = text.LastIndexOf("\x1b]", searchLimit, StringComparison.Ordinal);
+        int lastDcs = text.LastIndexOf("\x1bP", searchLimit, StringComparison.Ordinal);
+        int lastApc = text.LastIndexOf("\x1b_", searchLimit, StringComparison.Ordinal);
+        int lastPm = text.LastIndexOf("\x1b^", searchLimit, StringComparison.Ordinal);
+        int lastSos = text.LastIndexOf("\x1bX", searchLimit, StringComparison.Ordinal);
+        int lastC1Osc = text.LastIndexOf('\u009d', searchLimit);
+
+        int prevMultiCharEsc = Math.Max(lastOsc, Math.Max(lastDcs, Math.Max(lastApc, Math.Max(lastPm, lastSos))));
+        int prevMultiStart = Math.Max(prevMultiCharEsc, lastC1Osc);
+        if (prevMultiStart >= 0)
+        {
+            int searchFrom = prevMultiStart == lastC1Osc ? prevMultiStart + 1 : prevMultiStart + 2;
+            if (!HasStringTerminator(text, searchFrom, terminatorEndExclusive))
+            {
+                return prevMultiStart;
+            }
+        }
         return -1;
     }
 
