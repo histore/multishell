@@ -2,7 +2,7 @@
 
 > **Requirement Reference**: `REQ-QUAL-001` (Review-Nacharbeiten aus dem Deep-Module-Audit)  
 > **Module**: `Quality, Testing & Architecture Sync` (`UI` / `DOC`)  
-> **Target Release**: `v1.4.0`  
+> **Target Release**: `Unreleased`  
 > **Status**: `IMPLEMENTED`  
 > **Architecture Reference**: [`ARCHITECTURE.md`](../../ARCHITECTURE.md)  
 > **Governance Standard**: [`AGENTS.md`](../../AGENTS.md)

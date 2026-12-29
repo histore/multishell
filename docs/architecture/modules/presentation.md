@@ -67,6 +67,7 @@ ViewModels/
 ├── TerminalTabViewModel.Search.cs     # Tab-level search state & active-pane delegation (REQ-TERM-006)
 ├── TerminalTabViewModel.Renaming.cs   # Custom renaming & color palette tagging
 ├── ClosedTabItemViewModel.cs          # Reopenable closed tab history item
+├── GlobalHistoryItem.cs               # Unified command/directory item for the History Overlay
 ├── KeybindingEditorItemViewModel.cs   # Row model for keybinding editor actions (REQ-SET-002)
 └── TerminalProfileItemViewModel.cs    # Selectable profile item in UI
 
@@ -78,7 +79,7 @@ Views/
 ├── MainWindow.Keyboard.cs             # Global keyboard shortcut routing via KeybindingRouter
 ├── KeybindingRouter.cs                # Centralized keybinding resolution & action dispatcher (REQ-SET-002)
 ├── AvaloniaKeyGestureMapper.cs        # Avalonia Key/KeyModifiers <-> KeyGestureSpec adapter (REQ-SET-002)
-├── MainWindow.HistoryDrawer.cs        # History drawer slide-out animation & events
+├── MainWindow.HistoryDrawer.cs        # Centered History Overlay toggle & events
 ├── SplitPaneContainerControl.cs       # Dynamic recursive renderer with Grid & GridSplitter + View Cache
 ├── TerminalPaneView.axaml             # Individual pane control with terminal, active border & mini toolbar
 ├── TerminalPaneView.axaml.cs          # Pane lifecycle & focus handling
@@ -215,9 +216,9 @@ Backs an individual terminal tab instance and coordinates multiple split panes v
 * **Bottom Status Bar**:
   * Left: Process execution status glyph and live activity text (`SelectedTab.ExecutionStatusGlyph`, `SelectedTab.ProcessActivityText`).
   * Center: Interactive Path Breadcrumbs (`REQ-UI-010`, `SelectedTab.PathBreadcrumbs`). Clicking any ancestor breadcrumb navigates the active shell (`cd <path>`). Clicking the current folder segment or dropdown opens a native folder picker dialog (`ShowFolderPickerForBreadcrumbAsync`).
-  * Right: Maximized Pane restore button (`SelectedTab.ToggleZoomCommand`), Caps Lock amber badge (`KeyboardStateHelper`), Insert/Overwrite mode indicator, UTF-8 codepage badge, and active Shell Type badge.
-* **Left Slide-out History Drawer**:
-  * Animated panel displaying searchable command and directory history.
+  * Right: Maximized Pane restore button (`SelectedTab.ToggleZoomCommand`), Persistence Error badge (`HasPersistenceError`, `FEAT-PERSIST-001`), Caps Lock amber badge (`KeyboardStateHelper`), Insert/Overwrite mode indicator, UTF-8 codepage badge, and active Shell Type badge.
+* **Centered History Overlay**:
+  * Floating centered modal overlay displaying searchable command, directory, and global history.
 * **Quick Tab Switcher Overlay**:
   * Modal HUD overlay displayed during `Ctrl+Tab` navigation.
 * **Active-Process Close Confirmation Modal (`CloseConfirmModalView`, `REQ-UI-011`)**:
@@ -240,9 +241,9 @@ Backs an individual terminal tab instance and coordinates multiple split panes v
 * Explicitly maps known ViewModel types (`TerminalTabViewModel` -> `TerminalTabView`) without reflection scanning, ensuring compatibility with Native AOT compilation.
 
 ## 6. Startup, Single-Instance & CLI Integration
-* **`Program.cs` & `SingleInstanceService`**:
+* **`Program.cs`, `ISingleInstanceService` / `SingleInstanceService` & `IStartupPathResolver` / `StartupPathResolver`**:
   * On launch, verifies `SingleInstanceService.IsFirstInstance` using `Local\MultiShell_SingleInstance_Mutex` unless `--multi-instance`, `--new-instance`, or `-m` is passed.
-  * If a secondary instance is detected, it resolves CLI arguments via `StartupPathResolver` (converting folders or file paths into target working directories) and transmits the path through the user-isolated pipe (`MultiShell_IPC_Pipe_<UserName>`) with backward-compatibility fallback to `MultiShell_IPC_Pipe` via `SendArgsToFirstInstanceAsync`, exiting immediately (ExitCode 0).
+  * If a secondary instance is detected, it resolves CLI arguments via `IStartupPathResolver` / `StartupPathResolver` (converting folders or file paths into target working directories) and transmits the path through the user-isolated pipe (`MultiShell_IPC_Pipe_<UserName>`) with backward-compatibility fallback to `MultiShell_IPC_Pipe` via `SendArgsToFirstInstanceAsync`, exiting immediately (ExitCode 0).
   * If the first instance, it starts the background Named Pipe server (`StartServer()`) and passes any initial directory into `App` / `MainViewModel`.
 * **`App.axaml.cs`**:
   * Subscribes to `SingleInstanceService.DirectoryOpenRequested`.

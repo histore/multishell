@@ -307,7 +307,7 @@ This document defines the functional and non-functional requirements specific to
 - [x] **AC-1**: **Given** an input argument representing an existing directory path (absolute or relative), **When** resolved, **Then** the resolver returns the normalized absolute path of the directory.
 - [x] **AC-2**: **Given** an input argument representing an existing file path, **When** resolved, **Then** the resolver returns the normalized absolute path of the directory containing that file.
 - [x] **AC-3**: **Given** a relative path argument and a base directory (caller's working directory), **When** resolved, **Then** the resolver computes the absolute path relative to the caller's working directory.
-- [x] **AC-4**: **Given** MultiShell is already running, **When** a secondary instance is started with a valid path argument, **Then** the secondary instance forwards the resolved directory to the primary instance via Named Pipe (`MultiShell_IPC_Pipe`), the primary instance activates and opens a new tab in that directory, and the secondary instance terminates with exit code 0.
+- [x] **AC-4**: **Given** MultiShell is already running, **When** a secondary instance is started with a valid path argument, **Then** the secondary instance forwards the resolved directory to the primary instance via the user-isolated Named Pipe (`MultiShell_IPC_Pipe_<UserName>`, with legacy fallback to `MultiShell_IPC_Pipe`), the primary instance activates and opens a new tab in that directory, and the secondary instance terminates with exit code 0.
 
 #### Traceability & Verification
 - **Architecture Contract**: `docs/architecture/modules/terminal-session.md`

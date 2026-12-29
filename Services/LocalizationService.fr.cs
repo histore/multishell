@@ -266,6 +266,9 @@ public partial class LocalizationService
         ["Keybindings_Info_GlobalShadowedByShell_Format"] = "Info : Remplace le raccourci global de « {0} » dans la portée {1}.",
         ["Keybindings_NoShellSelected_Error"] = "Sélectionnez au moins un type de terminal.",
         ["History_Badge_Command"] = "CMD",
-        ["History_Badge_Directory"] = "REP"
+        ["History_Badge_Directory"] = "REP",
+        ["Status_PersistenceError_Badge"] = "SAUV.!",
+        ["Status_PersistenceError_Tooltip"] = "Échec de la sauvegarde de l'espace de travail (tabs_state.json). Les modifications risquent d'être perdues au redémarrage.",
+        ["Keybindings_SaveFailed_Error"] = "Échec de la sauvegarde des raccourcis clavier (keybindings.json). Les modifications ont été annulées."
     };
 }

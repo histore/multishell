@@ -266,6 +266,9 @@ public partial class LocalizationService
         ["Keybindings_Info_GlobalShadowedByShell_Format"] = "Info: Overrides global binding for '{0}' in scope {1}.",
         ["Keybindings_NoShellSelected_Error"] = "Select at least one terminal type.",
         ["History_Badge_Command"] = "CMD",
-        ["History_Badge_Directory"] = "DIR"
+        ["History_Badge_Directory"] = "DIR",
+        ["Status_PersistenceError_Badge"] = "SAVE!",
+        ["Status_PersistenceError_Tooltip"] = "Failed to save workspace state (tabs_state.json). Changes may be lost on restart.",
+        ["Keybindings_SaveFailed_Error"] = "Failed to save keybindings (keybindings.json). Changes were rolled back."
     };
 }

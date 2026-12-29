@@ -69,7 +69,7 @@ This document defines the functional and non-functional requirements specific to
 > **I want** a persistent history of my recently closed tabs (capped at 10 items) accessible both from the shell selector dropdown (`▾`) and the empty-state welcome dashboard, so that I can quickly restore closed sessions with their complete command and directory histories or permanently purge them.
 
 #### Acceptance Criteria (Given-When-Then)
-- [x] **AC-1**: When a tab is closed (via `×`, `Ctrl+W`, or `exit`), its metadata (title, directory, custom title, tab color, history) is pushed to `ClosedTabs`.
+- [x] **AC-1**: When a tab is closed (via `×`, `Ctrl+Shift+W`, `Ctrl+Shift+F4`, or `exit`), its metadata (title, directory, custom title, tab color, history) is pushed to `ClosedTabs`.
 - [x] **AC-2**: `ClosedTabs` is capped at a strict FIFO limit of 10 items; older entries are evicted.
 - [x] **AC-3**: In the shell selector dropdown or empty dashboard, recently closed tabs are listed with restore and delete options.
 - [x] **AC-4**: Clicking a closed tab restores it into a new tab and removes it from `ClosedTabs`.
@@ -81,6 +81,29 @@ This document defines the functional and non-functional requirements specific to
 
 ---
 
+### `[REQ-PERSIST-001]` Explicit Persistence Error Feedback & Override Rollback
+
+- **Status**: `IMPLEMENTED`
+- **Type**: `Reliability / UX`
+- **Target Release**: `Unreleased`
+- **Feature Specification**: [`docs/features/FEAT-PERSIST-001-explicit-persistence-error-feedback.md`](../../features/FEAT-PERSIST-001-explicit-persistence-error-feedback.md)
+
+#### User Story
+> **As a** user,  
+> **I want** failed workspace (`tabs_state.json`) and keybinding (`keybindings.json`) saves to report explicit boolean failure results, roll back uncommitted keybinding changes, and show a non-blocking localized indicator,  
+> **so that** disk-full, ACL, or file-lock errors never cause silent data loss.
+
+#### Acceptance Criteria (Given-When-Then)
+- [x] **AC-1**: `ITabStatePersistenceService.TrySaveStateAsync` and `IKeybindingPersistenceService.TrySaveConfigAsync` return `false` on IO/ACL/JSON failures while propagating `OperationCanceledException`.
+- [x] **AC-2**: Failed workspace saves set the throttled `MainViewModel.HasPersistenceError` flag and display the localized status bar badge (`Status_PersistenceError_Badge`) with tooltip.
+- [x] **AC-3**: Failed keybinding saves roll back in-memory overrides, set `HasPersistenceError`, and show the localized editor warning banner (`Keybindings_SaveFailed_Error`).
+
+#### Traceability & Verification
+- **Architecture Contract**: `docs/architecture/modules/persistence.md`
+- **Test Suites**: `MultiShell.Tests/TabStatePersistenceServiceTests.cs`, `MultiShell.Tests/KeybindingPersistenceAndConflictTests.cs`, `MultiShell.Tests/KeybindingEditorUiTests.cs`
+
+---
+
 ## Requirements Index
 
 | ID | Title | Type | Status | Target Release |
@@ -88,3 +111,4 @@ This document defines the functional and non-functional requirements specific to
 | `REQ-TAB-009` | Tab Session & Working Directory Persistence | Functional | IMPLEMENTED | `v0.1.0` |
 | `REQ-TAB-013` | Tab Command & Directory History Persistence | Functional | IMPLEMENTED | `v0.1.0` |
 | `REQ-TAB-021` | Recently Closed Tabs History & Restoration (Max 10 FIFO) | Functional | IMPLEMENTED | `v0.1.0` |
+| `REQ-PERSIST-001` | Explicit Persistence Error Feedback & Override Rollback | Reliability / UX | IMPLEMENTED | `Unreleased` |

@@ -19,8 +19,10 @@
 | 🔀 **Tab Switcher Overlay with Process Status** | Centered visual tab switcher (`Ctrl+Tab`) with real-time process execution badges (Running `●`, Waiting for Input `○`, Exit Codes, Output Activity Pulse) and hover close buttons. |
 | 🎨 **Independent Dual-Theme Engine** | Switch **App UI** (Dark / Light) and **Terminal Shell** (Dark / Light) completely independently in the Settings menu (`⚙ ▾`). |
 | 🔤 **7-Level Font Scaling & Zoom** | 7 granular font sizes (10pt to 21pt, 14pt default) configurable via settings or keyboard shortcuts (`Ctrl++` / `Ctrl+-` / `Ctrl+0`). |
-| 🔍 **In-Terminal Buffer Search** | Search through terminal output and scrollback history (`Ctrl+Shift+F`) with match highlighting, case sensitivity, regex support, and `Ctrl+Shift+F3` navigation. |
-| 📜 **Fuzzy History & Directory Drawer** | Centered / slide-out drawer (`Ctrl+Shift+H` for Commands, `Ctrl+Shift+L` for Directories) with subsequence fuzzy matching, MRU recency, and instant execution. |
+| 🔍 **In-Terminal Buffer Search** | Search through terminal output and scrollback history (`Ctrl+Shift+F`) with match highlighting, match counters, and `Ctrl+Shift+F3` navigation. |
+| 📜 **Fuzzy History & Directory Overlay** | Centered modal overlay (`Ctrl+Shift+H` for Commands, `Ctrl+Shift+L` for Directories, `Ctrl+Shift+P` for Global) with subsequence fuzzy matching, MRU recency, and instant execution. |
+| ⌨️ **Custom Keybindings & Collision Bypass** | Remap shortcuts or configure global and per-shell `Passthrough` rules (`keybindings.json` / Keybinding Editor modal) with conflict and AltGr warnings. |
+| 🖥️ **Multi-Window Undocking & Redocking** | Detach running tabs into secondary windows (`Ctrl+Shift+U` or drag-out) with zero PTY restart and full multi-window workspace persistence. |
 | 🌈 **Padovan Path Color Stripes** | Deterministic folder-depth color coding along tab headers with Padovan-sequence widths for immediate visual workspace orientation. |
 | 🔔 **Background Process Notifications** | Native Windows desktop toast alerts when long-running background tasks (>10s) complete while the tab or application is in the background. |
 | 🌍 **Multi-Language Support (6 Languages)** | Dynamic runtime localization supporting **English** *(Default Fallback)*, **Deutsch**, **Français**, **Español**, **Italiano**, and **Português**, with automatic OS detection and persistence. |
@@ -41,6 +43,7 @@ MultiShell
 ├── Models/                     # Core Domain Models & Records (Zero UI Dependencies)
 │   ├── TabState.cs             # Workspace & Tab persistence records
 │   ├── TerminalProfile.cs      # Shell launch profile configurations
+│   ├── KeybindingModels.cs     # Custom keybinding overrides & conflict analysis models
 │   ├── PathColorStripe.cs      # Folder depth color stripe metadata
 │   ├── ProcessExecutionState.cs# Real-time process execution status enum & records
 │   ├── LanguageOption.cs       # Localization language definition
@@ -57,6 +60,8 @@ MultiShell
 │   ├── IDirectoryHistoryService.cs   # Global MRU directory history store
 │   ├── IPathColorCodingService.cs    # Deterministic Padovan color stripe coder
 │   ├── IToastNotificationService.cs  # Native Windows toast notification bridge
+│   ├── IKeybindingService.cs         # Custom keybinding catalog, resolution & conflict checks
+│   ├── IWindowCoordinatorService.cs  # Multi-window undocking & primary-anchor coordination
 │   └── ITabStatePersistenceService.cs # Atomic temp-swap JSON persistence
 ├── ViewModels/                 # MVVM Presentation Logic (CommunityToolkit.Mvvm)
 │   ├── ViewModelBase.cs        # ObservableObject base
@@ -76,6 +81,7 @@ MultiShell
         ├── TabSwitcherOverlayView.axaml  # Process status Tab Switcher HUD
         ├── HistoryDrawerView.axaml       # Fuzzy command & directory overlay
         ├── ProfilesModalView.axaml       # Shell profile launcher dialog
+        ├── KeybindingsModalView.axaml    # Custom keybinding editor & collision bypass modal
         ├── CloseConfirmModalView.axaml   # Active-process exit confirmation modal
         ├── HelpModalView.axaml           # Keyboard shortcuts modal
         └── AboutModalView.axaml          # Technology & system info dialog
@@ -145,7 +151,7 @@ dotnet run
 
 ## 🧪 Testing
 
-MultiShell includes a comprehensive xUnit test suite (839 automated test cases) covering MVVM ViewModels, Process services, Split-Pane binary trees, Localization, Dual-Theming, Fuzzy Search, and Workspace persistence:
+MultiShell includes a comprehensive xUnit test suite (954 automated test cases) covering MVVM ViewModels, Process services, Split-Pane binary trees, Localization, Dual-Theming, Fuzzy Search, and Workspace persistence:
 
 ```powershell
 dotnet test MultiShell.Tests/MultiShell.Tests.csproj

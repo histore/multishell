@@ -687,6 +687,15 @@ public partial class MainViewModel
         catch
         {
             RollbackOverrides(previousConfig);
+            UpdatePersistenceErrorState(hasError: true);
+            _dispatcherService.RunOnUi(() =>
+            {
+                if (!_isDisposed)
+                {
+                    HasKeybindingWarningBanner = true;
+                    KeybindingWarningBannerText = _localizationService["Keybindings_SaveFailed_Error"];
+                }
+            });
             throw;
         }
     }

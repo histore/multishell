@@ -266,6 +266,9 @@ public partial class LocalizationService
         ["Keybindings_Info_GlobalShadowedByShell_Format"] = "Info: Sostituisce la scorciatoia globale di «{0}» nell'ambito {1}.",
         ["Keybindings_NoShellSelected_Error"] = "Seleziona almeno un tipo di terminale.",
         ["History_Badge_Command"] = "CMD",
-        ["History_Badge_Directory"] = "CAR"
+        ["History_Badge_Directory"] = "CAR",
+        ["Status_PersistenceError_Badge"] = "SALV.!",
+        ["Status_PersistenceError_Tooltip"] = "Impossibile salvare lo stato dell'area di lavoro (tabs_state.json). Le modifiche potrebbero andare perse al riavvio.",
+        ["Keybindings_SaveFailed_Error"] = "Impossibile salvare le scorciatoie da tastiera (keybindings.json). Le modifiche sono state ripristinate."
     };
 }

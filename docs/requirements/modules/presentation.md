@@ -456,17 +456,17 @@ This document defines the functional and non-functional requirements specific to
 - **Status**: `DEPRECATED`
 - **Type**: `Functional`
 - **Target Release**: `v1.3.0`
-- **Superseded By**: [`REQ-TAB-012`](search-and-drawer.md) (Centered History & Directory Overlay) and [`REQ-UI-009`](#req-ui-009-modal-command-palette-ctrlshiftp) (Modal Command Palette)
+- **Superseded By**: [`REQ-HIST-005`](search-and-drawer.md#req-hist-005-global-panel-actions-commands--snippets-integration) (Global Panel Actions, Commands & Snippets Integration; `REQ-UI-009` is also deprecated)
 
 #### User Story
 > **As a** user,  
 > **I want** a quick launcher search box to filter across all available commands, profiles, and history items.
 
 #### Deprecation Note
-> Deprecated by user instruction: Replaced and superseded by the Centered History & Directory Overlay (`Ctrl+Shift+H` / `Ctrl+Shift+L` / `Ctrl+Shift+MiddleClick`, `REQ-TAB-012`) and the upcoming Modal Command Palette (`Ctrl+Shift+P`, `REQ-UI-009`).
+> Deprecated by user instruction: Replaced and superseded by the Centered History & Directory Overlay (`Ctrl+Shift+H` / `Ctrl+Shift+L` / `Ctrl+Shift+MiddleClick`, `REQ-TAB-012`) and the unified Global Overlay Panel (`REQ-HIST-005`; the previously planned separate `REQ-UI-009` Command Palette is also deprecated).
 
 #### Acceptance Criteria (Given-When-Then)
-- [x] **AC-1**: Superseded and covered by `REQ-TAB-012` and `REQ-UI-009`.
+- [x] **AC-1**: Superseded and covered by `REQ-TAB-012` and `REQ-HIST-005`.
 
 ---
 
@@ -494,7 +494,7 @@ This document defines the functional and non-functional requirements specific to
 
 - **Status**: `IMPLEMENTED`
 - **Type**: `Functional`
-- **Target Release**: `v1.3.0`
+- **Target Release**: `v0.30.0`
 - **Feature Specification**: [`docs/features/FEAT-TAB-026-multi-window-undocking.md`](../../features/FEAT-TAB-026-multi-window-undocking.md)
 
 #### User Story
@@ -558,10 +558,10 @@ This document defines the functional and non-functional requirements specific to
 | `REQ-TAB-023` | Tab Switcher Direct Tab Closure via Hover Button | Functional | IMPLEMENTED | `v0.1.0` |
 | `REQ-TAB-024` | File & Folder Drag-Drop, Shift-Tab & Tab Drag-Over | Functional | IMPLEMENTED | `v0.1.0` |
 | `REQ-TAB-025` | Tab Path Color Stripes Coding (All Folders & Deterministic Padovan Width) | UI/UX | IMPLEMENTED | `v0.1.0` |
-| `REQ-TAB-026` | Detachable Window Undocking & Redocking for Multi-Monitor Workflows | Functional | IMPLEMENTED | `v1.3.0` |
+| `REQ-TAB-026` | Detachable Window Undocking & Redocking for Multi-Monitor Workflows | Functional | IMPLEMENTED | `v0.30.0` |
 | `REQ-TAB-027` | Tab Switcher Overlay Real-Time Process & Tab Status Visual Parity | Functional | IMPLEMENTED | `v1.2.0` |
 | `REQ-UI-001` | Modern UI Theme, Header Toolbar & Visual Polish | UI/UX | IMPLEMENTED | `v0.1.0` |
-| `REQ-UI-002` | Interactive Help & Keyboard Shortcuts Guide (`F1`) | UI/UX | IMPLEMENTED | `v0.1.0` |
+| `REQ-UI-002` | Interactive Help & Keyboard Shortcuts Guide (`Ctrl+Shift+F1`) | UI/UX | IMPLEMENTED | `v0.1.0` |
 | `REQ-UI-003` | About Dialog & Technology Information | UI/UX | IMPLEMENTED | `v0.1.0` |
 | `REQ-UI-004` | 7-Level Font Size Settings for App and Terminal | UI/UX | IMPLEMENTED | `v0.1.0` |
 | `REQ-UI-005` | Zoom & Font-Size Keyboard & Wheel Shortcuts | UI/UX | IMPLEMENTED | `v0.1.0` |
@@ -569,6 +569,7 @@ This document defines the functional and non-functional requirements specific to
 | `REQ-UI-006` | Split Panes (Horizontal & Vertical Session Splits) | Functional | IMPLEMENTED | `v1.1.0` |
 | `REQ-UI-010` | Interactive Status Bar Path Breadcrumbs & Folder Picker | UI/UX | IMPLEMENTED | `v1.2.0` |
 | `REQ-UI-011` | Main Window Close Confirmation for Active Processes | UI/UX | IMPLEMENTED | `v0.32.0` |
+| `REQ-UI-012` | Native Windows Toast Notifications & Click-to-Focus Activation | UI/UX | IN_PROGRESS | `Unreleased` |
 | `REQ-SNIP-001` | Customizable Snippet & Quick Command Launcher | Functional | DEPRECATED | `v1.2.0` |
 | `REQ-AI-001` | Context-Aware AI Command Generator & Auto-Suggest | Functional | BACKLOG | `v1.3.0` |
 | `REQ-LNC-001` | Launcher Search & Item Filtering | Functional | DEPRECATED | `v1.3.0` |
@@ -619,3 +620,26 @@ This document defines the functional and non-functional requirements specific to
 #### Traceability & Verification
 - **Architecture Contract**: `docs/architecture/modules/presentation.md`
 - **Test Suite**: `MultiShell.Tests/MainViewModelCloseConfirmationTests.cs`
+
+---
+
+### `[REQ-UI-012]` Native Windows Toast Notifications & Click-to-Focus Activation
+
+- **Status**: `IN_PROGRESS`
+- **Type**: `UI/UX`
+- **Target Release**: `Unreleased`
+- **Feature Specification**: [`docs/features/FEAT-UI-012-native-toast-notifications-and-activation.md`](../../features/FEAT-UI-012-native-toast-notifications-and-activation.md)
+
+#### User Story
+> **As a** developer receiving process completion alerts,  
+> **I want** desktop toast notifications dispatched without spawning `powershell.exe` and clicking a toast to focus the originating tab once on the UI thread,  
+> **so that** alerts are low-overhead and actionable while remaining NativeAOT-compatible.
+
+#### Acceptance Criteria (Given-When-Then)
+- [ ] **AC-1**: Regular toast dispatch uses a production native notifier without spawning `powershell.exe` *(seam implemented; production presenter pending)*.
+- [ ] **AC-2**: Clicking a toast invokes `onActivated` once on the UI dispatcher *(one-shot TTL registry implemented and tested; production COM/AUMID activation pending)*.
+- [x] **AC-3**: Expired or disposed activations are pruned cleanly without leaks or exceptions.
+
+#### Traceability & Verification
+- **Architecture Contract**: `docs/architecture/modules/terminal-session.md`
+- **Test Suite**: `MultiShell.Tests/WindowsToastNotificationServiceTests.cs`

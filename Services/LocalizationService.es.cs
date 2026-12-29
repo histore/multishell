@@ -266,6 +266,9 @@ public partial class LocalizationService
         ["Keybindings_Info_GlobalShadowedByShell_Format"] = "Aviso: Sobrescribe el atajo global de «{0}» en el ámbito {1}.",
         ["Keybindings_NoShellSelected_Error"] = "Selecciona al menos un tipo de terminal.",
         ["History_Badge_Command"] = "CMD",
-        ["History_Badge_Directory"] = "DIR"
+        ["History_Badge_Directory"] = "DIR",
+        ["Status_PersistenceError_Badge"] = "GUARDAR!",
+        ["Status_PersistenceError_Tooltip"] = "No se pudo guardar el estado del espacio de trabajo (tabs_state.json). Los cambios podrían perderse al reiniciar.",
+        ["Keybindings_SaveFailed_Error"] = "No se pudieron guardar los atajos de teclado (keybindings.json). Se revirtieron los cambios."
     };
 }

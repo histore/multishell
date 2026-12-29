@@ -117,6 +117,24 @@
                         </StackPanel>
                     </Button>
 
+                    <!-- Persistence Error Indicator Badge (FEAT-PERSIST-001) -->
+                    <Border Background="#2AF7768E"
+                            BorderBrush="#F7768E"
+                            BorderThickness="1"
+                            CornerRadius="3"
+                            Padding="4,1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding Loc[Status_PersistenceError_Tooltip]}"
+                            ToolTip.Tip="{Binding Loc[Status_PersistenceError_Tooltip]}"
+                            IsVisible="{Binding HasPersistenceError}">
+                        <TextBlock Text="{Binding Loc[Status_PersistenceError_Badge]}"
+                                   FontFamily="{StaticResource AppMonoFontFamily}"
+                                   FontSize="9"
+                                   FontWeight="Bold"
+                                   Foreground="#F7768E"
+                                   VerticalAlignment="Center" />
+                    </Border>
+
                     <!-- Caps Lock Indicator Badge (Amber Highlight when active) -->
                     <Border Background="#25E0AF68"
                             BorderBrush="#E0AF68"

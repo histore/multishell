@@ -175,6 +175,25 @@ docs/requirements/modules/
 
 ---
 
+### `[REQ-QUAL-001]` Regression Test Coverage for Links, Tab Drag/Rename & Architecture Sync
+
+- **Status**: `IMPLEMENTED`
+- **Type**: `Quality / Testing`
+- **Target Release**: `Unreleased`
+- **Feature Specification**: [`docs/features/FEAT-TEST-001-link-and-tab-drag-regression-coverage.md`](docs/features/FEAT-TEST-001-link-and-tab-drag-regression-coverage.md)
+
+#### User Story
+> **As a** maintainer,  
+> **I want** deterministic headless regression tests covering link handling, inline tab rename, and drag-and-drop interactions alongside synchronized modular architecture docs,  
+> **so that** deep-review fixes remain permanently locked against regressions.
+
+#### Acceptance Criteria (Given-When-Then)
+- [x] **AC-1**: `TerminalPaneView.Links.cs` has dedicated tests for tab-CWD priority, blocked executable extensions, and safe fallback behavior.
+- [x] **AC-2**: `MainWindow.TabDropAndRename.cs` has dedicated tests for inline rename (`Enter`, `Escape`, empty input) and tab/file drops without exceptions.
+- [x] **AC-3**: Modular architecture specs and `docs/architecture/.arch-sync.json` reflect the synchronized codebase state.
+
+---
+
 ## Master Requirements Traceability Matrix
 
 | Requirement ID | Title | Target Module Specification | Status |
@@ -233,6 +252,8 @@ docs/requirements/modules/
 | `REQ-UI-009` | Modal Command Palette (`Ctrl+Shift+P`) | [`docs/requirements/modules/presentation.md`](docs/requirements/modules/presentation.md) | `DEPRECATED` |
 | `REQ-UI-010` | Interactive Status Bar Path Breadcrumbs & Folder Picker | [`docs/requirements/modules/presentation.md`](docs/requirements/modules/presentation.md) | `IMPLEMENTED` |
 | `REQ-UI-011` | Main Window Close Confirmation for Active Processes | [`docs/requirements/modules/presentation.md`](docs/requirements/modules/presentation.md) | `IMPLEMENTED` |
+| `REQ-UI-012` | Native Windows Toast Notifications & Click-to-Focus Activation | [`docs/requirements/modules/presentation.md`](docs/requirements/modules/presentation.md) | `IN_PROGRESS` |
+| `REQ-PERSIST-001` | Explicit Persistence Error Feedback & Override Rollback | [`docs/requirements/modules/persistence.md`](docs/requirements/modules/persistence.md) | `IMPLEMENTED` |
 | `REQ-HIST-005` | Global Panel Actions, Commands & Snippets Integration | [`docs/requirements/modules/search-and-drawer.md`](docs/requirements/modules/search-and-drawer.md) | `BACKLOG` |
 | `REQ-TAB-026` | Detachable Window Undocking & Redocking for Multi-Monitor Workflows | [`docs/requirements/modules/presentation.md`](docs/requirements/modules/presentation.md) | `IMPLEMENTED` |
 | `REQ-TERM-012` | Long-Running Process Completion Desktop & Tab Notifications | [`docs/requirements/modules/terminal-session.md`](docs/requirements/modules/terminal-session.md) | `IMPLEMENTED` |
@@ -249,3 +270,4 @@ docs/requirements/modules/
 | `REQ-REL-003` | Multi-Target Release Packaging (Self-Contained & Light) | [`REQUIREMENTS.md`](REQUIREMENTS.md) | `IMPLEMENTED` |
 | `REQ-SEC-001` | Automated Secret Scanning & Vulnerability Auditing | [`REQUIREMENTS.md`](REQUIREMENTS.md) | `IMPLEMENTED` |
 | `REQ-LEGAL-001`| Third-Party License Notices & Font Attribution | [`REQUIREMENTS.md`](REQUIREMENTS.md) | `IMPLEMENTED` |
+| `REQ-QUAL-001` | Regression Test Coverage for Links, Tab Drag/Rename & Arch Sync | [`REQUIREMENTS.md`](REQUIREMENTS.md) | `IMPLEMENTED` |

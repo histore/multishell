@@ -2,7 +2,7 @@
 
 > **Requirement Reference**: `REQ-PERSIST-001` (Erweiterung von `ITabStatePersistenceService` / `IKeybindingPersistenceService`)  
 > **Module**: `Workspace Persistence & Configuration` (`PER` / `SET` / `UI`)  
-> **Target Release**: `v1.4.0`  
+> **Target Release**: `Unreleased`  
 > **Status**: `IMPLEMENTED`  
 > **Architecture Reference**: [`docs/architecture/modules/persistence.md`](../architecture/modules/persistence.md)  
 > **Governance Standard**: [`AGENTS.md`](../../AGENTS.md)
@@ -58,14 +58,14 @@ Folge: Bei voller Festplatte, fehlenden Schreibrechten oder dauerhaft gesperrter
 
 ## 6. Akzeptanzkriterien (Preview) & Teststrategie
 
-- `AC-1`: Schlägt das Schreiben von `keybindings.json` fehl (z. B. Ziel ist ein Verzeichnis oder read-only), liefert der Save `false` und ein lokalisierter Fehlerhinweis wird angezeigt.
-- `AC-2`: Schlägt das Schreiben von `tabs_state.json` fehl, bleibt die App bedienbar, aber der Fehler wird nach außen signalisiert und nicht doppelt gespammt.
-- `AC-3`: Alle 6 Sprachen in `LocalizationService.*.cs` enthalten exakt dieselbe Anzahl eindeutiger Keys.
-- `AC-4`: `dotnet test` besteht zu 100 %.
+- [x] `AC-1`: Schlägt das Schreiben von `keybindings.json` fehl (z. B. Ziel ist ein Verzeichnis oder read-only), liefert der Save `false`, rollt die Änderung zurück, setzt `HasPersistenceError` und zeigt einen lokalisierten Fehlerhinweis (`Keybindings_SaveFailed_Error`).
+- [x] `AC-2`: Schlägt das Schreiben von `tabs_state.json` fehl, bleibt die App bedienbar, setzt `HasPersistenceError` (nicht doppelt gespammt) und blendet das lokalisierte Statusbar-Badge (`Status_PersistenceError_Badge`) mit Tooltip ein.
+- [x] `AC-3`: Alle 6 Sprachen in `LocalizationService.*.cs` enthalten exakt dieselbe Anzahl eindeutiger Keys.
+- [x] `AC-4`: `dotnet test` besteht zu 100 %.
 
 ---
 
 ## 7. Klärungsentscheidungen
 
 - [x] Q-1: Option A gewählt — abwärtskompatible Default-Interface-Methoden `TrySaveStateAsync` / `TrySaveConfigAsync` ohne Breaking Change für die 20+ bestehenden Test-Fakes.
-- [x] Q-2: Gedrosseltes `HasPersistenceError`-Flag auf `MainViewModel` (ohne Spam bei wiederholtem Debounce-Save); `MainViewModel.Keybindings.CommitOverridesAsync` rollt fehlgeschlagene Keybinding-Saves nun automatisch zurück.
+- [x] Q-2: Gedrosseltes `HasPersistenceError`-Flag auf `MainViewModel` ist an das nicht-blockierende Statusbar-Badge in `Views/Controls/StatusBarView.axaml` gebunden; `MainViewModel.Keybindings.CommitOverridesAsync` rollt fehlgeschlagene Keybinding-Saves automatisch zurück und zeigt `Keybindings_SaveFailed_Error` im Editor-Banner.

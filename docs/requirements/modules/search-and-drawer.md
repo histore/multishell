@@ -3,7 +3,7 @@
 > **Specification Path**: `docs/requirements/modules/search-and-drawer.md`  
 > **Parent Hub**: [`REQUIREMENTS.md`](../../../REQUIREMENTS.md)
 
-This document defines the functional and non-functional requirements specific to the **Search & History Drawer** subsystem of MultiShell. It covers the slide-out history drawer (commands and visited directories), fuzzy search filtering, path-bound history synchronization, and in-terminal text and scrollback search overlay.
+This document defines the functional and non-functional requirements specific to the **Search & History Drawer** subsystem of MultiShell. It covers the centered history overlay (commands and visited directories), fuzzy search filtering, path-bound history synchronization, and in-terminal text and scrollback search overlay.
 
 ---
 
@@ -29,7 +29,7 @@ This document defines the functional and non-functional requirements specific to
 
 #### Acceptance Criteria (Given-When-Then)
 - [x] **AC-1**: **Given** the active terminal or terminal workspace, **When** pressing `Ctrl+Shift` and middle-clicking (scroll wheel click), **Then** the interactive History Overlay opens centered over the terminal area.
-- [x] **AC-2**: The overlay is centered within the terminal area with a prominent margin to the outer boundary (`Margin="32"`, `MaxWidth="780"`, `MaxHeight="520"`), not full-screen.
+- [x] **AC-2**: The overlay is centered within the terminal area with a prominent margin to the outer boundary (`Margin="32"`, `Width="700"`, `MaxWidth="800"`, `MaxHeight="540"`), not full-screen.
 - [x] **AC-3**: The overlay displays three tabs: `Commands`, `Directories`, and `Global` with live fuzzy search filtering.
 - [x] **AC-4**: Clicking an item in the list sends the command or directory navigation to the active terminal and closes the overlay.
 - [x] **AC-5**: Pressing `Escape` or clicking anywhere on the outer semi-transparent backdrop outside the dialog panel closes the overlay and restores terminal focus.

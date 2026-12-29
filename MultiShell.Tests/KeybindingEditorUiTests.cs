@@ -621,4 +621,93 @@ public class KeybindingEditorUiTests
             if (File.Exists(profPath)) File.Delete(profPath);
         }
     }
+
+    private sealed class FailingKeybindingPersistenceService : IKeybindingPersistenceService
+    {
+        public Task SaveConfigAsync(KeybindingsConfig config, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<bool> TrySaveConfigAsync(KeybindingsConfig config, CancellationToken cancellationToken = default) => Task.FromResult(false);
+        public Task<KeybindingsConfig?> LoadConfigAsync(CancellationToken cancellationToken = default) => Task.FromResult<KeybindingsConfig?>(null);
+    }
+
+    private sealed class ToggleableWorkspacePersistenceService : ITabStatePersistenceService
+    {
+        public bool ShouldSucceed { get; set; } = true;
+        public Task SaveStateAsync(WorkspaceState state, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<bool> TrySaveStateAsync(WorkspaceState state, CancellationToken cancellationToken = default) => Task.FromResult(ShouldSucceed);
+        public Task<WorkspaceState?> LoadStateAsync(CancellationToken cancellationToken = default) => Task.FromResult<WorkspaceState?>(null);
+    }
+
+    [Fact]
+    public async Task KeybindingEditor_WhenSaveFails_SetsPersistenceErrorBannerAndRollsBack()
+    {
+        var profPath = Path.Combine(Path.GetTempPath(), $"multishell_editor_fail_prof_{Guid.NewGuid():N}.json");
+        try
+        {
+            using var profileService = new TerminalProfileService(profPath);
+            var keybindingService = new KeybindingService();
+            var loc = new LocalizationService("en");
+            var workspacePersistence = new ToggleableWorkspacePersistenceService();
+
+            using var vm = new MainViewModel(
+                new StubProcessService(),
+                workspacePersistence,
+                new ThemeService(),
+                loc,
+                new FontSizeService(),
+                terminalProfileService: profileService,
+                keybindingService: keybindingService,
+                keybindingPersistenceService: new FailingKeybindingPersistenceService());
+
+            vm.OpenKeybindingsModal();
+            var helpRow = vm.FilteredKeybindingActions.First(r => r.ActionId == KeybindingActions.WindowHelp);
+            vm.StartCaptureKeybinding(helpRow);
+
+            await Assert.ThrowsAsync<IOException>(() =>
+                vm.HandleCapturedKeyGestureAsync(new KeyGestureSpec("F10", Ctrl: true, Shift: true)));
+
+            Assert.True(vm.HasPersistenceError);
+            Assert.True(vm.HasKeybindingWarningBanner);
+            Assert.Equal(loc["Keybindings_SaveFailed_Error"], vm.KeybindingWarningBannerText);
+            Assert.Empty(keybindingService.GetOverrides());
+        }
+        finally
+        {
+            if (File.Exists(profPath)) File.Delete(profPath);
+        }
+    }
+
+    [Fact]
+    public void WorkspacePersistence_SaveCurrentStateSynchronously_TogglesAndClearsHasPersistenceError()
+    {
+        var profPath = Path.Combine(Path.GetTempPath(), $"multishell_ws_fail_prof_{Guid.NewGuid():N}.json");
+        var kbPath = Path.Combine(Path.GetTempPath(), $"multishell_ws_fail_kb_{Guid.NewGuid():N}.json");
+        try
+        {
+            using var profileService = new TerminalProfileService(profPath);
+            using var kbPersistence = new KeybindingPersistenceService(kbPath);
+            var workspacePersistence = new ToggleableWorkspacePersistenceService { ShouldSucceed = false };
+
+            using var vm = new MainViewModel(
+                new StubProcessService(),
+                workspacePersistence,
+                new ThemeService(),
+                new LocalizationService("en"),
+                new FontSizeService(),
+                terminalProfileService: profileService,
+                keybindingService: new KeybindingService(),
+                keybindingPersistenceService: kbPersistence);
+
+            vm.SaveCurrentStateSynchronously();
+            Assert.True(vm.HasPersistenceError);
+
+            workspacePersistence.ShouldSucceed = true;
+            vm.SaveCurrentStateSynchronously();
+            Assert.False(vm.HasPersistenceError);
+        }
+        finally
+        {
+            if (File.Exists(profPath)) File.Delete(profPath);
+            if (File.Exists(kbPath)) File.Delete(kbPath);
+        }
+    }
 }

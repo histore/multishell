@@ -266,6 +266,9 @@ public partial class LocalizationService
         ["Keybindings_Info_GlobalShadowedByShell_Format"] = "Hinweis: Überschreibt globale Belegung von „{0}“ im Scope {1}.",
         ["Keybindings_NoShellSelected_Error"] = "Mindestens einen Terminaltyp auswählen.",
         ["History_Badge_Command"] = "BEF",
-        ["History_Badge_Directory"] = "ORD"
+        ["History_Badge_Directory"] = "ORD",
+        ["Status_PersistenceError_Badge"] = "SPEICHER!",
+        ["Status_PersistenceError_Tooltip"] = "Der Workspace-Zustand konnte nicht gespeichert werden (tabs_state.json). Änderungen gehen beim Neustart möglicherweise verloren.",
+        ["Keybindings_SaveFailed_Error"] = "Die Tastenkürzel konnten nicht gespeichert werden (keybindings.json). Änderungen wurden zurückgesetzt."
     };
 }

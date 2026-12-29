@@ -1,7 +1,7 @@
 # Fuzzy Search, History Drawer & Link Detection
 
 ## 1. Overview & Purpose
-MultiShell integrates quick-access developer utilities directly into the terminal experience: a fast subsequence fuzzy search engine for command and directory history, a slide-out History Drawer, and automated clickable URL/path link detection.
+MultiShell integrates quick-access developer utilities directly into the terminal experience: a fast subsequence fuzzy search engine for command and directory history, a centered modal History Overlay, and automated clickable URL/path link detection.
 
 ## 2. Components & Contracts
 
@@ -44,7 +44,7 @@ MultiShell integrates quick-access developer utilities directly into the termina
 * **Persistence**:
   * Persisted into `WorkspaceState.SharedDirectoryHistory` in `tabs_state.json`.
 
-### 2.4 History Overlay (`Views/Dialogs/HistoryDrawerView.axaml` & `MainWindow.HistoryDrawer.cs`)
+### 2.4 History Overlay (`Views/Dialogs/HistoryDrawerView.axaml`, `MainWindow.HistoryDrawer.cs`, `ViewModels/GlobalHistoryItem.cs`)
 * **Modular Implementation**:
   * `HistoryDrawerView.axaml.cs`: Lifecycle, toggle visibility, filter selection synchronization (`WireFilterSelectionSync`), and auto-select on open (`FocusActiveHistoryList`).
   * `HistoryDrawerView.Keyboard.cs`: Keyboard navigation (`Up`/`Down` item navigation, `Tab`/`Left`/`Right` tab cycling, `Escape` filter clearing/closing).

@@ -69,7 +69,7 @@ ConPTY streaming delivers arbitrary byte buffers over anonymous pipes. Multi-byt
 
 ### 4.3 Safe Disposal, Launch Hardening & Leak-Free Teardown
 * **Process Launch Hardening**: Resolves absolute shell executable paths to prevent binary planting, checks `GetExitCodeProcess` while `processHandle` pins `dwProcessId`, handles PowerShell colon-syntax flags and backslash parity, guarantees separator spacing in `BuildWslCommandLine`, and escapes trailing backslashes safely before quoting command-line arguments (`SEC-04`, `SEC-05`).
-* **Notifications (`WindowsToastNotificationService`, `FEAT-UI-012`)**: Provides a NativeAOT-safe `NativeNotifier` seam ahead of the sanitized PowerShell toast fallback (`SEC-01`), with a TTL-bounded one-shot `ConcurrentDictionary<Guid, ...>` activation registry (registered only when `NativeNotifier != null` and cleared on fallback failure or `Dispose()`).
+* **Notifications (`WindowsToastNotificationService`, `FEAT-UI-012` — `IN_PROGRESS`)**: Provides a NativeAOT-safe `NativeNotifier` seam ahead of the sanitized PowerShell toast fallback (`SEC-01`), with a TTL-bounded one-shot `ConcurrentDictionary<Guid, ...>` activation registry (registered only when `NativeNotifier != null` and cleared on fallback failure or `Dispose()`). No production `NativeNotifier` or COM/AUMID activator is registered yet, so regular runtime dispatch currently uses the sanitized PowerShell fallback without click activation.
 On tab closure or application exit:
 1. ConPTY pseudo console is released via `ClosePseudoConsole`; `Resize` caches dimensions only after `HRESULT == 0`.
 2. Asynchronous pipe cancellation tokens are triggered and output callbacks guard on `Volatile.Read(ref _disposed)`.

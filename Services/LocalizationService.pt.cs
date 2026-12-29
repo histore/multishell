@@ -266,6 +266,9 @@ public partial class LocalizationService
         ["Keybindings_Info_GlobalShadowedByShell_Format"] = "Info: Substitui o atalho global de «{0}» no escopo {1}.",
         ["Keybindings_NoShellSelected_Error"] = "Selecione pelo menos um tipo de terminal.",
         ["History_Badge_Command"] = "CMD",
-        ["History_Badge_Directory"] = "DIR"
+        ["History_Badge_Directory"] = "DIR",
+        ["Status_PersistenceError_Badge"] = "GRAV.!",
+        ["Status_PersistenceError_Tooltip"] = "Falha ao guardar o estado da área de trabalho (tabs_state.json). As alterações podem ser perdidas ao reiniciar.",
+        ["Keybindings_SaveFailed_Error"] = "Falha ao guardar os atalhos de teclado (keybindings.json). As alterações foram revertidas."
     };
 }

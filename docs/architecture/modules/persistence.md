@@ -41,7 +41,7 @@ The Workspace State Persistence module provides reliable, atomic serialization a
 * **`Services/AsyncOperationGate.cs`**:
   * Shared `IDisposable` helper used by `TabStatePersistenceService`, `KeybindingPersistenceService`, and `TerminalProfileService` to serialize async file operations and defer `SemaphoreSlim` disposal until all in-flight calls complete.
 * **Error State (`MainViewModel.HasPersistenceError`)**:
-  * Deduplicated, throttled flag updated by `SaveStateDebouncedAsync` (on `false` or caught persistence exception) and `SaveCurrentStateSynchronously` (only when the bounded 2s wait completes).
+  * Deduplicated, throttled flag updated by `SaveStateDebouncedAsync` (on `false` or caught persistence exception), `SaveCurrentStateSynchronously` (only when the bounded 2s wait completes), and `MainViewModel.Keybindings.CommitOverridesAsync` (on failed keybinding save, alongside `Keybindings_SaveFailed_Error` in the editor warning banner). Bound in `Views/Controls/StatusBarView.axaml` to the localized non-blocking `Status_PersistenceError_Badge` indicator.
 
 ## 3. High-Performance AOT Serialization
 * **`MultiShellJsonSerializerContext.cs`**:

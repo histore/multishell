@@ -25,7 +25,7 @@ This document defines the functional and non-functional requirements specific to
 
 #### User Story
 > **As a** user,  
-> **I want** a unified Settings menu (gear icon `⚙`) in the top toolbar providing dynamic Dark/Light theme switching, language selection, font size configuration, terminal profile management, Help (`F1`), and About dialog access.
+> **I want** a unified Settings menu (gear icon `⚙`) in the top toolbar providing dynamic Dark/Light theme switching, language selection, font size configuration, terminal profile management, Help (`Ctrl+Shift+F1`), and About dialog access.
 
 #### Acceptance Criteria (Given-When-Then)
 - [x] **AC-1**: Clicking the Settings gear button `⚙` displays a flyout menu with Theme toggle, Font sizes, Language, Profiles, Help, and About.
@@ -105,7 +105,7 @@ This document defines the functional and non-functional requirements specific to
 
 - **Status**: `IMPLEMENTED`
 - **Type**: `Functional`
-- **Target Release**: `v1.3.0`
+- **Target Release**: `v0.33.0`
 
 #### User Story
 > **As a** user accustomed to specific keybindings or TUI/shell shortcuts that collide with MultiShell defaults,  
@@ -133,4 +133,4 @@ This document defines the functional and non-functional requirements specific to
 | `REQ-PROF-001` | Configurable Startup Working Directory per Profile | Functional | IMPLEMENTED | `v0.1.0` |
 | `REQ-PROF-002` | SSH Config Auto-Discovery & Remote Profile Management | Functional | BACKLOG | `v1.2.0` |
 | `REQ-PROF-003` | Custom Profile Environment Variables, Shell Arguments & Icons | Functional | BACKLOG | `v1.2.0` |
-| `REQ-SET-002` | Custom Keybinding Configuration & JSON Keymap Overrides | Functional | IMPLEMENTED | `v1.3.0` |
+| `REQ-SET-002` | Custom Keybinding Configuration & JSON Keymap Overrides | Functional | IMPLEMENTED | `v0.33.0` |

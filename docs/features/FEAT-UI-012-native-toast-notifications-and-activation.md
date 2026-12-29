@@ -2,8 +2,8 @@
 
 > **Requirement Reference**: `REQ-UI-012` (Erweiterung von `IToastNotificationService` / `WindowsToastNotificationService`)  
 > **Module**: `Terminal Session & Notifications` (`UI` / `SRV`)  
-> **Target Release**: `v1.4.0`  
-> **Status**: `IMPLEMENTED`  
+> **Target Release**: `Unreleased`  
+> **Status**: `IN_PROGRESS`  
 > **Architecture Reference**: [`docs/architecture/modules/terminal-session.md`](../architecture/modules/terminal-session.md)  
 > **Governance Standard**: [`AGENTS.md`](../../AGENTS.md)
 
@@ -55,14 +55,14 @@ Der aktuelle [`WindowsToastNotificationService`](../../Services/WindowsToastNoti
 
 ## 6. Akzeptanzkriterien (Preview) & Teststrategie
 
-- `AC-1`: Kein `powershell.exe`-Prozessstart mehr beim regulären Toast-Versand auf unterstützten Windows-Systemen.
-- `AC-2`: Ein Klick auf einen Toast löst den registrierten `onActivated`-Callback genau einmal auf dem UI-Dispatcher aus.
-- `AC-3`: Abgelaufene oder geschlossene Ziel-Tabs verursachen bei späterer Toast-Aktivierung keinen Fehler und kein Memory-Leak.
-- `AC-4`: `dotnet build -c Release` (inkl. NativeAOT-Check) und `dotnet test` laufen mit 0 Warnungen/Fehlern.
+- [ ] `AC-1`: Kein `powershell.exe`-Prozessstart mehr beim regulären Toast-Versand auf unterstützten Windows-Systemen *(Seam `NativeNotifier` vorhanden; Produktiv-Presenter steht noch aus)*.
+- [ ] `AC-2`: Ein Klick auf einen Toast löst den registrierten `onActivated`-Callback genau einmal auf dem UI-Dispatcher aus *(One-Shot-Registry implementiert und per Unit-Test abgesichert; Produktiv-COM-/AUMID-Aktivierung steht noch aus)*.
+- [x] `AC-3`: Abgelaufene oder geschlossene Ziel-Tabs verursachen bei späterer Toast-Aktivierung keinen Fehler und kein Memory-Leak.
+- [x] `AC-4`: `dotnet build -c Release` (inkl. NativeAOT-Check) und `dotnet test` laufen mit 0 Warnungen/Fehlern.
 
 ---
 
 ## 7. Klärungsentscheidungen
 
 - [x] Q-1: NativeAOT-sicherer, abhängigkeitsfreier Adapter über `NativeNotifier`-Seam + One-Shot-Aktivierungsregistry (`ConcurrentDictionary<Guid, ...>` mit TTL & `IDisposable`) umgesetzt; keine neue `CsWinRT`-Abhängigkeit nötig.
-- [x] Q-2: Bisherige `powershell.exe`-Implementierung bleibt als Fallback für Portable-Builds erhalten, wenn kein `NativeNotifier` aktiv ist.
+- [x] Q-2: Bisherige `powershell.exe`-Implementierung bleibt als Fallback aktiv, bis ein produktiver `NativeNotifier` (inkl. COM-/AUMID-Aktivierung) registriert wird.
