@@ -200,10 +200,10 @@ public class SingleInstanceService : ISingleInstanceService
             }
         }
 
-        var message = builder.ToString();
+        var message = builder.ToString().TrimStart('\uFEFF').Trim();
         return string.IsNullOrWhiteSpace(message)
             ? null
-            : _pathResolver.ResolveWorkingDirectory(message.Trim());
+            : _pathResolver.ResolveWorkingDirectory(message);
     }
 
     private async Task<bool> DelayAfterPipeErrorAsync()
